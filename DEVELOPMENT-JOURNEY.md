@@ -74,7 +74,7 @@ All measures come from one Web Audio `AnalyserNode` (FFT size 4096, `smoothingTi
 |---|---|---|---|
 | **Spectrum** | 128 bands, log-spaced 30 Hz–16 kHz. Each band is the max FFT bin in its range, mapped from dB as `(dB+88)/66`, raised to the power 1.3, then smoothed (attack 0.55, release 0.12). | 0–1 per band | pitch content |
 | **Volume** | time-domain RMS × 3.2, clamped | 0–1 | loudness |
-| **Bass** | mean of bands 0–31 (30–150 Hz) | 0–1 | weight / low end |
+| **Bass** | mean of bands 0–31 (30–144 Hz) | 0–1 | weight / low end |
 | **Brightness** | spectral centroid on a log scale from 30 Hz to 16 kHz | 0–1 | dark ↔ bright timbre |
 | **Noisiness** | spectral flatness (geometric mean ÷ arithmetic mean) × 2.5, clamped | 0–1 | tone ↔ noise |
 | **Onset** | spectral flux (sum of band rises). It fires when flux > 1.7 × its running mean + 0.35, then decays ×0.9 per frame. | 0–1 | a new event (hit, attack) |
@@ -434,3 +434,17 @@ I also fixed the vortex winding and the bloom curl, which are the same kind of b
 **Docs.** Math page: equation (12), its reading paragraph, Table 2 (vortex, bloom), Table 3, §10 item 6 ("Two mappings are design choices"). README: the twist formula and the mapping table. Genre atlas (via `tools/genre_atlas.py`, regenerated): the column "brightness → colour", and the bass and brightness notes. On the colour ramp, most genres sit at u = 0.55–0.89; ambient, lo-fi and film score sit at u = 0.33–0.40.
 
 **History rewrite.** `HANDOFF.md` was removed from every commit with `git filter-branch --index-filter 'git rm --cached --ignore-unmatch HANDOFF.md'` and force-pushed. The file stays on disk and in `.gitignore`. As in §10 and §13, GitHub can still serve the old commits by their exact IDs until it garbage-collects them.
+
+## 17. Trails independent of the screen refresh rate
+
+**The fault.** The feedback pass applied the decay $d = 0.8 - 0.1O$, the zoom 0.996 and the drift once per screen frame. The trail half-life was 52 ms at 60 Hz and 22 ms at 144 Hz, and the trails drifted 2.4 times faster on a 144 Hz screen.
+
+**The fix** (`husk-visualizer.html`, `frame()` and `FS_FADE`). The frame length in 60 Hz steps is $k = 60\,\Delta t$ (with $\Delta t$ capped at 0.1 s, as before). The decay is now $d^k$, the zoom $0.996^k$, and the shift is multiplied by $k$. A new uniform `uK` carries $k$ to the shader.
+
+**Verification (Chrome, this machine, 144 Hz).** A script wrapped `uniform1f` for 120 frames. Measured refresh 144.0 Hz, $k$ = 0.396–0.474, decay = $0.8^k$ (for example 0.915 at $k$ = 0.396). Half-life from every pair: 51.77 ms. A background tab (rAF at 1 Hz, $k$ capped at 6) also gave 51.77 ms.
+
+**Not fixed.** Each frame still adds its own points, so the steady trail gain is $1/(1 - 0.8^{60/144}) = 11.3$ at 144 Hz against 5 at 60 Hz. Scaling the added light by $k$ would make each single frame dimmer on a fast screen. Math page §6 and §10 item 1 now state this.
+
+**Also.** The data panel label now says "bass 30–144 Hz" (band 31 ends at $30 \cdot r^{32} = 144$ Hz).
+
+**Docs.** Math page: equation (14), Proposition 8 and its proof, the paragraph after it, Theorem 1 (the frame length $\Delta t_n$ is now an input), §10 item 1, problem K2, the symbol table. README: the list of known faults.

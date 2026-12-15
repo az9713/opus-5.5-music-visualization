@@ -23,7 +23,7 @@ The math page (rendered with MathJax) derives every step from the audio samples 
 - **Light:** additive points, trail gain 1/(1 − *d*) = 5, tone map, dust probability.
 - **Colour (new):** by default, brightness *C* sets the tint on a straight line from ember E = (1, 0.45, 0.15) to ash A = (0.80, 0.90, 1.00): *u* = clamp((*C* − 0.30)/0.55, 0, 1), τ = E + *u*(A − E). A proof shows that a brighter sound never gives a darker tint (luminance rises by a factor of 2.27, CIELAB *L*\* from 64.6 to 90.0), and that the colour can be read back as brightness. The page cites the listening studies behind the choice and says which part of it is a design choice.
 - **A decomposition theorem:** the picture is a fixed function of the last 0.68 s of measured sound, the clock, and a fixed hash layout. There is no randomness and no per-track tuning.
-- **Statistics of the genre atlas,** and a list of known faults (for example, trail length still depends on the screen refresh rate).
+- **Statistics of the genre atlas,** and a list of known faults (for example, trail brightness still depends on the screen refresh rate; trail length no longer does).
 
 The browser and the offline port (`tools/husk_features.py`) agree to within 0.011 on every percentile of every measure.
 

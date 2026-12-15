@@ -140,8 +140,9 @@ void main(){ float f = vDust > .5 ? max(0., 1.-length(gl_PointCoord-.5)*2.) : 1.
 
 // Feedback: previous frame, slightly zoomed and drifted, fading -> smoky trails
 const FS_FADE = `#version 300 es
-precision highp float; in vec2 uv; uniform sampler2D uPrev; uniform float uDecay, uTime; out vec4 o;
-void main(){ vec2 q=(uv-.5)*.996+.5 + vec2(-.0004, .0006) + .0006*vec2(sin(uv.y*9.+uTime), cos(uv.x*7.-uTime));
+precision highp float; in vec2 uv; uniform sampler2D uPrev; uniform float uDecay, uTime, uK; out vec4 o;
+// uK = screen-frame length in 60 Hz steps: zoom, drift and decay per second do not depend on the refresh rate
+void main(){ vec2 q=(uv-.5)*pow(.996, uK)+.5 + uK*(vec2(-.0004, .0006) + .0006*vec2(sin(uv.y*9.+uTime), cos(uv.x*7.-uTime)));
   o = texture(uPrev, q) * uDecay; }`;
 
 // Post: tone map, bloom-lite, grain, dust specks, flicker, vignette, mono tint (one colour per frame)
@@ -359,7 +360,7 @@ $('demo').onclick = () => {
 // ---------- data panel: the measured numbers, each with the visual it drives ----------
 const METERS = [
   ['rms',   'volume (RMS)',                 'fibre width · brightness'],
-  ['bass',  'bass 30–150 Hz',               'twist angle'],
+  ['bass',  'bass 30–144 Hz',               'twist angle'],
   ['cent',  'brightness (spectral centroid)', 'colour ember → ash · which shape comes next'],
   ['flat',  'noisiness (spectral flatness)', 'dust · grain · turbulence'],
   ['onset', 'onset (spectral flux jump)',   'cut trails · tears · dust burst · may change shape'],
@@ -396,7 +397,7 @@ function analyse(){
   let flux = 0; for (let i = 0; i < NB; i++) { flux += Math.max(0, bands[i]-prevB[i]); prevB[i] = bands[i]; }
   if (flux > F.flux*1.7 + .35) F.onset = 1;
   F.flux += (flux - F.flux) * .06; F.onset *= .9;
-  let bass = 0; for (let i = 0; i < 32; i++) bass += bands[i]; bass /= 32;      // 30-150 Hz
+  let bass = 0; for (let i = 0; i < 32; i++) bass += bands[i]; bass /= 32;      // 30-144 Hz
   F.rms += (rms - F.rms) * .25; F.bass += (bass - F.bass) * .3;
   const live = rms > .01;                                          // silence must not read as noise
   F.cent += ((live ? cent : .4) - F.cent) * .08; F.flat += ((live ? Math.min(1, flat*2.5) : 0) - F.flat) * .08;
@@ -422,7 +423,7 @@ function frame(){
   const time = (performance.now() - t0)/1000;
   // Measure at a fixed 60 Hz, whatever the screen refresh rate: the smoothing and the onset rule are
   // per-step, so a 144 Hz screen would otherwise read different numbers than a 60 Hz one.
-  acc += Math.min(.1, time - lastT); lastT = time;
+  const dt = Math.min(.1, time - lastT); acc += dt; lastT = time;
   if (acc >= 1/60) {
     acc = Math.min(acc - 1/60, 1/60);
     analyse();
@@ -438,7 +439,7 @@ function frame(){
   gl.useProgram(P_FADE.p);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src.t);
   gl.uniform1i(P_FADE.u.uPrev, 0); gl.uniform1f(P_FADE.u.uTime, time);
-  gl.uniform1f(P_FADE.u.uDecay, .8 - .1*F.onset);
+  gl.uniform1f(P_FADE.u.uK, 60*dt); gl.uniform1f(P_FADE.u.uDecay, Math.pow(.8 - .1*F.onset, 60*dt));
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
