@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>husk — music visualizer</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font:12px/1.5 ui-monospace,Consolas,monospace;color:#cbd5e1}
+  canvas{display:block;width:100vw;height:100vh}
+  #ui{position:fixed;left:20px;bottom:18px;transition:opacity .6s}
+  #ui.hide{opacity:0;pointer-events:none}
+  #ui h1{margin:0 0 6px;font-size:13px;letter-spacing:.3em;color:#e2e8f0;font-weight:400}
+  button,label.btn{background:#0f172a;color:#e2e8f0;border:1px solid #334155;padding:5px 11px;margin-right:6px;cursor:pointer;font:inherit}
+  button:hover,label.btn:hover{border-color:#fb923c;color:#fb923c}
+  #hint{color:#94a3b8;margin-top:8px}
+  #now{color:#2dd4bf}
+  audio{display:none}
+  .row{margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  select,input[type=range]{accent-color:#fb923c;background:#0f172a;color:#e2e8f0;border:1px solid #334155;font:inherit;padding:4px}
+  #seek{width:260px} #time{min-width:90px}
+  #rec.on{border-color:#f87171;color:#f87171}
+  #watch{color:#fb923c;margin-top:4px;max-width:720px}
+  #meters{position:fixed;right:20px;top:18px;width:330px;background:#0f172acc;border:1px solid #1e293b;padding:10px 12px;color:#94a3b8;transition:opacity .6s}
+  #meters.hide{opacity:0}
+  #meters b{color:#e2e8f0;font-weight:400}
+  .m{margin:5px 0} .bar{height:4px;background:#1e293b;margin-top:2px} .bar i{display:block;height:100%;background:#2dd4bf;width:0}
+  #spec{width:100%;height:44px;display:block;margin-top:2px;background:#020617}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <h1>HUSK</h1>
+  <div class="row"><select id="demoSel"></select><button id="demo">▶ play demo</button><label class="btn">open audio<input id="file" type="file" accept="audio/*,video/*" hidden></label><button id="mic">mic</button><button id="rec">● rec</button></div>
+  <div class="row"><button id="play">pause</button><input id="seek" type="range" min="0" max="1" step="any" value="0" disabled><span id="time">–</span>
+    vol <input id="vol" type="range" min="0" max="1.5" step="0.01" value="1"><button id="mute">mute</button></div>
+  <div id="hint">drop a file anywhere · space pause · M mute · R record · N next shape · 1-5 pick shape · A auto-morph · T tint · D data panel · F fullscreen · H hide<br>shape: <span id="shape">ribbon (auto)</span> · <span id="now">no input</span></div>
+  <div id="watch"></div>
+</div>
+<div id="meters"><b>what the picture is listening to</b>
+  <div class="m">frequency, 128 log bands 30 Hz–16 kHz → position along each fibre (left = low)<canvas id="spec" width="256" height="44"></canvas></div>
+  <div id="mrows"></div></div>
+<audio id="aud" crossorigin="anonymous"></audio>
+<script>
+// ---------- GL setup ----------
+const cv = document.getElementById('c');
+const gl = cv.getContext('webgl2', {antialias:false, alpha:false});
+if (!gl) document.body.innerHTML = '<p style="padding:2em">WebGL2 is not available in this browser.</p>';
+const floatOK = !!gl.getExtension('EXT_color_buffer_float');
+
+const NB = 128, ROWS = 64;            // spectrum bands x history rows
+const STRANDS = 240, PTS = 560;       // 134,400 particles a frame
+
+const VS_QUAD = `#version 300 es
+out vec2 uv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); uv=p; gl_Position=vec4(p*2.-1.,0,1);} `;
+
+// Particles: every strand is a fibre of a twisting bundle. Frequency shapes it,
+// volume sets width and brightness, timbre (flatness / centroid) sets dust and turbulence.
+const VS_PTS = `#version 300 es
+precision highp float;
+uniform sampler2D uHist; uniform float uHead, uTime, uRms, uBass, uCent, uFlat, uOnset, uAspect, uDpr;
+uniform int uM;
+out float vA; out float vDust;
+float h(float n){ return fract(sin(n*127.1+311.7)*43758.5453); }
+float spec0(float x, float age){ return texture(uHist, vec2(x, (uHead-age+.5)/${ROWS}.)).r; }
+float spec(float x, float age){ float a=0.; for(int i=-3;i<=3;i++) a+=spec0(x+float(i)*.012, age); return a/7.; } // smoothed along the fibre
+// Five forms. Each fibre is placed by form A and form B; uMorph blends them, fibres migrate at staggered times.
+vec3 form(int f, float s, float r2, float r3, float sp, float age){
+  float t = uTime*.06;
+  float w = .035 + .24*sp*(.3+uRms*1.5) + .05*sin(s*3.1416);
+  float th = s*6.2832*(.5+1.3*uCent) + uTime*.35 + uBass*2.5 + age*.04;
+  vec2 cs = vec2(floor(r2*34.)/34. + r3*.012, (r3-.5)*.08)*2.-vec2(1.,0.);   // flat ribbon of ~34 thread lanes
+  vec2 off = mat2(cos(th), sin(th), -sin(th), cos(th)) * cs * w;
+  vec3 P;
+  if (f == 0) {                                   // ribbon
+    P = vec3(mix(-1.25, 1.25, s),
+      -.62 + .95*smoothstep(0.,1.,s) + .32*sin(s*3.3+t*1.7) + .16*sin(s*7.1-t*2.3+1.) + (sp-.25)*.55*(.5+uRms*1.6),
+      .45*sin(s*2.4+t*1.3) + .25*cos(s*5.-t));
+    P.yz += off;
+  } else if (f == 1) {                            // vortex: fibres wind around a tilted torus
+    float a = s*6.2832 + t*3.;
+    float ph = r2*6.2832 + s*12.566*(.5+uCent) + uTime*.5;
+    float tw = .03 + .22*sp*(.3+uRms*1.5);
+    float rr = .78 + (sp-.25)*.3 + tw*cos(ph);
+    P = vec3(cos(a)*rr, tw*sin(ph), sin(a)*rr);
+    P.yz = mat2(cos(1.15), sin(1.15), -sin(1.15), cos(1.15)) * P.yz;
+  } else if (f == 2) {                            // bloom: fibres radiate from a core; length = loudness of its band
+    float az = r2*6.2832, el = acos(r3*2.-1.);
+    vec3 d = vec3(sin(el)*cos(az), cos(el), sin(el)*sin(az));
+    float L = .15 + 1.8*spec(fract(r2*1.7+r3), age)*(.4+uRms*1.2);
+    float cu = s*(1.5+2.*uCent);
+    d.xy = mat2(cos(cu), sin(cu), -sin(cu), cos(cu)) * d.xy;
+    P = d * s * L;
+  } else if (f == 3) {                            // galaxy: three spiral arms
+    float a = s*9.4 + floor(r2*3.)*2.0944 + uTime*.15;
+    float rad = .08 + s*1.05 + (sp-.25)*.2;
+    P = vec3(cos(a)*rad, (r3-.5)*w*1.2 + (sp-.2)*.25*s, sin(a)*rad) + vec3(off.x, 0., off.y)*.6;
+    P.yz = mat2(cos(1.), sin(1.), -sin(1.), cos(1.)) * P.yz;
+  } else {                                        // knot: a 3D Lissajous curve
+    float a = s*6.2832;
+    P = vec3(sin(2.*a+t*2.), sin(3.*a+1.), cos(5.*a-t)) * vec3(1.05, .6, .5) * (1. + (sp-.25)*.35);
+    P.yz += off*.8;
+  }
+  return P;
+}
+uniform int uFormA, uFormB; uniform float uMorph;
+void main(){
+  float j = float(gl_VertexID / uM), k = float(gl_VertexID % uM);
+  float s = (k + h(j*7.13+k*.71)) / float(uM);
+  float r1=h(j+1.3), r2=h(j*3.1+2.7), r3=h(j*5.7+5.1);
+  bool lead = r1 < .035;
+  float age = lead ? 0. : floor(r1*r1*42.);          // fibres lag behind in time -> they fan out
+  float sp = spec(s, age);
+  float m = smoothstep(0., 1., clamp(uMorph*1.6 - h(j*9.7)*.6, 0., 1.));
+  vec3 P = mix(form(uFormA, s, r2, r3, sp, age), form(uFormB, s, r2, r3, sp, age), m);
+  P.y += age*.006*(r2-.5)*sin(s*3.1416+r3*6.) ; P.z += age*.004*(r3-.5);   // older fibres peel away from the bundle
+  P.y += .012*(.3+uFlat*3.)*sin(s*16.+j*1.7+uTime*1.3);            // timbre turbulence
+  float dust = step(1.-(.05+.45*uFlat+.15*uOnset), h(j*13.1+k*.377));
+  vec3 dn = vec3(h(k+j*3.3), h(k*1.7+j), h(k*2.3-j*.7)) - .5;
+  P += dust * dn * (.04 + .5*sp + .35*uOnset) ;
+  float a = .35*sin(uTime*.05); P.xz = mat2(cos(a), sin(a), -sin(a), cos(a)) * P.xz;   // slow sway, max 20 deg: low notes stay on the left
+  float zc = 2.7 - P.z;
+  vec2 sc = P.xy / zc * 1.55; sc.y *= min(uAspect, 2.) / 1.6;   // fill the width on wide screens
+  gl_Position = vec4(sc, 0., 1.);
+  gl_PointSize = (dust > .5 ? 1. + 2.*h(k*9.1+j) : 1.) * uDpr;
+  float ends = smoothstep(0., .08, s) * smoothstep(1., .82, s);
+  vA = .2 * (.03 + .55*sp*sp + .12*uRms) * ends / (1. + age*.06) * (lead ? 16. : 1.) * (dust > .5 ? .5 : 1.) * (2.4/zc);
+  vDust = dust;
+}`;
+const FS_PTS = `#version 300 es
+precision mediump float; in float vA; in float vDust; out vec4 o;
+void main(){ float f = vDust > .5 ? max(0., 1.-length(gl_PointCoord-.5)*2.) : 1.; o = vec4(vec3(vA*f), 1.); }`;
+
+// Feedback: previous frame, slightly zoomed and drifted, fading -> smoky trails
+const FS_FADE = `#version 300 es
+precision highp float; in vec2 uv; uniform sampler2D uPrev; uniform float uDecay, uTime; out vec4 o;
+void main(){ vec2 q=(uv-.5)*.996+.5 + vec2(-.0004, .0006) + .0006*vec2(sin(uv.y*9.+uTime), cos(uv.x*7.-uTime));
+  o = texture(uPrev, q) * uDecay; }`;
+
+// Post: tone map, bloom-lite, grain, dust specks, flicker, vignette, mono tint
+const FS_POST = `#version 300 es
+precision highp float; in vec2 uv; uniform sampler2D uImg; uniform vec2 uRes; uniform float uTime, uFlat, uOnset, uRms; uniform vec3 uTint; out vec4 o;
+float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+void main(){
+  vec2 q = uv;
+  float band = floor(uv.y*48.);                                   // onset tears
+  if (h(vec2(band, floor(uTime*24.))) < uOnset*.18) q.x += (h(vec2(band, 3.)) - .5) * .05 * uOnset;
+  float v = texture(uImg, q).r;
+  vec2 px = 3./uRes; float b = 0.;
+  for (int i=0;i<8;i++){ float a=float(i)*.785; b += texture(uImg, q + vec2(cos(a),sin(a))*px*4.).r; }
+  v += b/8. * .25;
+  v = 1. - exp(-v * 1.2);                                          // tone map
+  v *= 1. - .05*h(vec2(floor(uTime*24.), 1.));                     // projector flicker
+  vec2 cell = floor(gl_FragCoord.xy/2.);
+  v += step(.9993, h(cell + floor(uTime*10.))) * .35;              // dust specks
+  v += (h(gl_FragCoord.xy + fract(uTime)*91.) - .5) * (.025 + (.35 + .3*uFlat)*v);   // film grain
+  v *= smoothstep(1.25, .3, length((uv-.5)*vec2(uRes.x/uRes.y, 1.)));     // vignette
+  v = max(v, 0.);
+  vec3 c = mix(uTint*v, vec3(v), smoothstep(.75, 1.3, v));       // hot cores burn toward white
+  o = vec4(c, 1.);
+}`;
+
+function prog(vs, fs){
+  const p = gl.createProgram();
+  for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name; u[nm] = gl.getUniformLocation(p, nm); }
+  return {p, u};
+}
+const P_PTS = prog(VS_PTS, FS_PTS), P_FADE = prog(VS_QUAD, FS_FADE), P_POST = prog(VS_QUAD, FS_POST);
+gl.bindVertexArray(gl.createVertexArray());
+
+const hist = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, hist);
+gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, NB, ROWS, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(NB*ROWS));
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+
+let fb = [], W = 0, H = 0, dpr = 1;
+function resize(){
+  dpr = Math.min(devicePixelRatio || 1, 1.5);
+  W = Math.floor(innerWidth*dpr); H = Math.floor(innerHeight*dpr);
+  cv.width = W; cv.height = H;
+  fb.forEach(f => { gl.deleteTexture(f.t); gl.deleteFramebuffer(f.f); });
+  fb = [0, 1].map(() => {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    if (floatOK) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, W, H, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT);
+    return {t, f};
+  });
+}
+addEventListener('resize', resize); resize();
+
+// ---------- audio ----------
+// Graph: source -> bus -> analyser (picture) + recorder + master(volume) -> speakers.
+// The picture and the recording read the bus BEFORE the volume knob, so volume changes what you hear, not what you see.
+let ac, an, fd, td, micStream, elSrc, demo, bus, master, recDest;
+const $ = id => document.getElementById(id);
+const aud = $('aud'), now = $('now'), shapeEl = $('shape');
+const bands = new Float32Array(NB), prevB = new Float32Array(NB), row = new Uint8Array(NB);
+const F = {rms:0, bass:0, cent:.4, flat:0, onset:0, flux:0};
+function ensureAC(){
+  if (ac) return ac.resume();
+  ac = new AudioContext();
+  an = ac.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = .5;
+  fd = new Float32Array(an.frequencyBinCount); td = new Float32Array(an.fftSize);
+  bus = ac.createGain(); master = ac.createGain(); recDest = ac.createMediaStreamDestination();
+  bus.connect(an); bus.connect(recDest); bus.connect(master); master.connect(ac.destination);
+  master.gain.value = +$('vol').value;
+  elSrc = ac.createMediaElementSource(aud); elSrc.connect(bus);
+}
+function stopAll(){
+  aud.pause(); aud.removeAttribute('src'); $('seek').disabled = true; $('time').textContent = '–';
+  if (micStream) { micStream.src.disconnect(); micStream.s.getTracks().forEach(t => t.stop()); micStream = null; }
+  if (demo) { demo.stop(); demo = null; }
+  $('watch').textContent = '';
+}
+function playFile(f){
+  ensureAC(); stopAll();
+  aud.src = URL.createObjectURL(f); aud.play(); $('seek').disabled = false;
+  now.textContent = f.name;
+}
+$('file').onchange = e => e.target.files[0] && playFile(e.target.files[0]);
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) playFile(f); });
+$('mic').onclick = async () => {
+  ensureAC(); stopAll();
+  const s = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+  const src = ac.createMediaStreamSource(s); src.connect(an); src.connect(recDest);   // not to speakers: no feedback loop
+  micStream = {s, src}; now.textContent = 'microphone';
+};
+
+// ---------- transport, volume ----------
+const fmt = t => isFinite(t) ? `${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}` : '–';
+aud.ontimeupdate = () => { $('time').textContent = `${fmt(aud.currentTime)} / ${fmt(aud.duration)}`; if (aud.duration) $('seek').value = aud.currentTime/aud.duration; };
+$('seek').oninput = e => { if (aud.duration) aud.currentTime = e.target.value * aud.duration; };
+$('vol').oninput = e => { if (master) master.gain.setTargetAtTime(+e.target.value, ac.currentTime, .02); $('mute').textContent = 'mute'; };
+function toggleMute(){ if (!master) return; const m = master.gain.value > 0; master.gain.setTargetAtTime(m ? 0 : +$('vol').value, ac.currentTime, .02); $('mute').textContent = m ? 'unmute' : 'mute'; }
+$('mute').onclick = toggleMute;
+function togglePause(){ paused = !paused; $('play').textContent = paused ? 'play' : 'pause';
+  if (ac) paused ? ac.suspend() : ac.resume();
+  if (aud.src) paused ? aud.pause() : aud.play(); }
+$('play').onclick = togglePause;
+
+// ---------- record picture + sound to a video file ----------
+let rec = null;
+function toggleRec(){
+  ensureAC();
+  if (rec) { rec.stop(); return; }
+  const mime = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+  const stream = new MediaStream([...cv.captureStream(60).getVideoTracks(), ...recDest.stream.getAudioTracks()]);
+  const chunks = [];
+  rec = new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: 16e6, audioBitsPerSecond: 256e3});
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(chunks, {type: mime}));
+    a.download = `husk-${new Date().toISOString().slice(0,19).replace(/:/g,'')}.${mime.startsWith('video/mp4') ? 'mp4' : 'webm'}`;
+    a.click(); rec = null; $('rec').textContent = '● rec'; $('rec').classList.remove('on');
+  };
+  rec.start(1000); $('rec').textContent = '■ stop + save'; $('rec').classList.add('on');
+}
+$('rec').onclick = toggleRec;
+
+// ---------- demo music: each piece isolates one measure, so you can see which visual it drives ----------
+function makeDemo(build){
+  const out = ac.createGain(); out.connect(bus);
+  const nodes = [], timers = [];
+  const d = {
+    out,
+    osc(type, f, gain, dest = out){ const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = gain; o.connect(g).connect(dest); o.start(); nodes.push(o); return o; },
+    noise(gain, dest = out){ const n = ac.createBufferSource(); n.buffer = noiseBuf(); n.loop = true; const g = ac.createGain(); g.gain.value = gain; n.connect(g).connect(dest); n.start(); nodes.push(n); return g; },
+    every(period, fn){ let next = ac.currentTime + .05; timers.push(setInterval(() => { while (next < ac.currentTime + .3) { fn(next); next += period; } }, 50)); },
+    kick(t, gain = .9){ const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(38, t+.25);
+      g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.001, t+.45); o.connect(g).connect(out); o.start(t); o.stop(t+.5); },
+    filter(type, f, q = 1){ const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(out); return b; },
+  };
+  build(d);
+  return { stop(){ timers.forEach(clearInterval); nodes.forEach(n => { try { n.stop(); } catch {} }); out.disconnect(); } };
+}
+let _nb; function noiseBuf(){ if (!_nb) { _nb = ac.createBuffer(1, ac.sampleRate*2, ac.sampleRate); const c = _nb.getChannelData(0); for (let i = 0; i < c.length; i++) c[i] = Math.random()*2-1; } return _nb; }
+const DEMOS = [
+  { name: 'sine sweep 40 Hz → 12 kHz (16 s)', watch: 'FREQUENCY: one pure tone climbs. The bright bulge travels along the fibres from the left end to the right end. Noisiness stays near 0, so no dust.',
+    build: d => { const o = d.osc('sine', 40, .45); d.every(17, t => { o.frequency.setValueAtTime(40, t); o.frequency.exponentialRampToValueAtTime(12000, t+16); }); } },
+  { name: 'crescendo / decrescendo (20 s)', watch: 'VOLUME: the same chord grows from silence and fades. Fibre width and brightness follow the loudness; nothing else changes much.',
+    build: d => { const lp = d.filter('lowpass', 1800); const g = ac.createGain(); g.connect(lp); [110, 138.6, 164.8, 220].forEach(f => d.osc('sawtooth', f, .3, g));
+      d.every(20, t => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(1, t+10); g.gain.exponentialRampToValueAtTime(.0001, t+20); }); } },
+  { name: 'tone ↔ noise, 4 s each', watch: 'NOISINESS: 4 s of a clean chord, then 4 s of white noise. Noise lifts spectral flatness: dust, grain and turbulence appear; the clean chord keeps the threads smooth.',
+    build: d => { const tone = ac.createGain(); tone.connect(d.out); [220, 277.2, 329.6].forEach(f => d.osc('triangle', f, .18, tone)); const nz = d.noise(0);
+      d.every(8, t => { tone.gain.setValueAtTime(1, t); nz.gain.setValueAtTime(0, t); tone.gain.setValueAtTime(0, t+4); nz.gain.setValueAtTime(.3, t+4); }); } },
+  { name: 'dark → bright filter sweep (24 s)', watch: 'BRIGHTNESS: a buzzy chord behind a low-pass filter that opens over 12 s and closes over 12 s. The spectral centroid climbs: the twist winds tighter, and the next shape it picks jumps further.',
+    build: d => { const lp = d.filter('lowpass', 150, 4); [110, 165, 220].forEach(f => d.osc('sawtooth', f, .15, lp));
+      d.every(24, t => { lp.frequency.setValueAtTime(150, t); lp.frequency.exponentialRampToValueAtTime(9000, t+12); lp.frequency.exponentialRampToValueAtTime(150, t+24); }); } },
+  { name: 'bass pulse, 120 bpm', watch: 'ONSETS + BASS: a kick every 0.5 s over a 45 Hz drone. Each hit cuts the trails short, tears the picture sideways and throws dust; the bass level kicks the twist.',
+    build: d => { d.osc('sine', 45, .18); d.every(.5, t => d.kick(t)); } },
+  { name: 'mix: drone, pads, noise gusts, kick', watch: 'ALL AT ONCE: a slow drone and pad chords, noise gusts in bar 2, a kick in bars 3–4 of every 4. Watch each measure in the data panel take its turn.',
+    build: d => { const lp = d.filter('lowpass', 1100, 6); const lfo = d.osc('sine', .07, 900, lp.frequency);
+      [55, 82.4, 110, 164.8].forEach((f, i) => d.osc('sawtooth', f, .12, lp).detune.value = (i-1.5)*7);
+      const chords = [[220, 261.6, 329.6], [196, 246.9, 293.7], [174.6, 220, 261.6], [207.7, 246.9, 311.1]];
+      const pads = [0, 1, 2].map(() => d.osc('triangle', 220, .07)); let step = 0;
+      d.every(.15, t => { const bar = Math.floor(step/16), beat = step % 16;
+        if (beat === 0) pads.forEach((o, i) => o.frequency.setTargetAtTime(chords[bar % 4][i] * (bar % 8 > 3 ? 2 : 1), t, .4));
+        if (bar % 4 >= 2 && beat % 4 === 0) d.kick(t);
+        if (Math.random() < (bar % 4 === 1 ? .5 : .12)) { const n = ac.createBufferSource(); n.buffer = noiseBuf(); const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 400 + Math.random()*7000; bp.Q.value = 3;
+          const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t+.02); g.gain.exponentialRampToValueAtTime(.001, t+.3+Math.random()*.6); n.connect(bp).connect(g).connect(d.out); n.start(t, Math.random()); n.stop(t+1); }
+        step++; }); } },
+];
+DEMOS.forEach((x, i) => $('demoSel').add(new Option(x.name, i)));
+$('demo').onclick = () => { ensureAC(); stopAll(); const x = DEMOS[$('demoSel').value]; demo = makeDemo(x.build); now.textContent = 'demo: ' + x.name; $('watch').textContent = 'watch → ' + x.watch; };
+
+// ---------- data panel: the measured numbers, each with the visual it drives ----------
+const METERS = [
+  ['rms',   'volume (RMS)',                 'fibre width · brightness'],
+  ['bass',  'bass 30–150 Hz',               'twist angle'],
+  ['cent',  'brightness (spectral centroid)', 'twist rate · which shape comes next'],
+  ['flat',  'noisiness (spectral flatness)', 'dust · grain · turbulence'],
+  ['onset', 'onset (spectral flux jump)',   'cut trails · tears · dust burst · may change shape'],
+];
+$('mrows').innerHTML = METERS.map(([k, l, v]) => `<div class="m">${l} → <b>${v}</b> <span id="v_${k}"></span><div class="bar"><i id="b_${k}"></i></div></div>`).join('');
+const sctx = $('spec').getContext('2d');
+function drawMeters(){
+  if ($('meters').classList.contains('hide')) return;
+  for (const [k] of METERS) { const v = Math.min(1, F[k]); $('b_'+k).style.width = (v*100).toFixed(1) + '%'; $('v_'+k).textContent = v.toFixed(2); }
+  sctx.fillStyle = '#020617'; sctx.fillRect(0, 0, 256, 44); sctx.fillStyle = '#2dd4bf';
+  for (let i = 0; i < NB; i++) { const h = bands[i]*44; sctx.fillRect(i*2, 44-h, 1.5, h); }
+}
+
+// ---------- analysis: frequency, volume, timbre — same measures for every track ----------
+const LO = 30, HI = 16000;
+function analyse(){
+  if (!an) { bands.fill(0); return; }
+  an.getFloatFrequencyData(fd); an.getFloatTimeDomainData(td);
+  const hz = ac.sampleRate / an.fftSize;
+  for (let i = 0; i < NB; i++) {
+    const a = LO*Math.pow(HI/LO, i/NB), b = LO*Math.pow(HI/LO, (i+1)/NB);
+    let lo = Math.floor(a/hz), hi = Math.max(lo, Math.floor(b/hz)), m = -200;
+    for (let k = lo; k <= hi; k++) m = Math.max(m, fd[k]);
+    const v = Math.min(1, Math.max(0, (m + 88)/66)) ** 1.3;
+    bands[i] += (v - bands[i]) * (v > bands[i] ? .55 : .12);
+  }
+  let sq = 0; for (const x of td) sq += x*x;
+  const rms = Math.min(1, Math.sqrt(sq/td.length)*3.2);
+  let sm = 0, sf = 0, sl = 0, n = 0;
+  const top = Math.min(fd.length, Math.floor(HI/hz));
+  for (let k = 1; k < top; k++) { const m = Math.pow(10, fd[k]/20) + 1e-9; sm += m; sf += m*k*hz; sl += Math.log(m); n++; }
+  const cent = Math.log(Math.max(LO, sf/sm)/LO) / Math.log(HI/LO);
+  const flat = Math.exp(sl/n) / (sm/n);
+  let flux = 0; for (let i = 0; i < NB; i++) { flux += Math.max(0, bands[i]-prevB[i]); prevB[i] = bands[i]; }
+  if (flux > F.flux*1.7 + .35) F.onset = 1;
+  F.flux += (flux - F.flux) * .06; F.onset *= .9;
+  let bass = 0; for (let i = 0; i < 32; i++) bass += bands[i]; bass /= 32;      // 30-150 Hz
+  F.rms += (rms - F.rms) * .25; F.bass += (bass - F.bass) * .3;
+  const live = rms > .01;                                          // silence must not read as noise
+  F.cent += ((live ? cent : .4) - F.cent) * .08; F.flat += ((live ? Math.min(1, flat*2.5) : 0) - F.flat) * .08;
+}
+
+// ---------- render loop ----------
+const TINTS = [[.93,.9,.84], [1,.58,.24], [.72,.8,.84], [.9,.32,.2], [.62,.96,.6]];   // bone, ember, ash, rust, phosphor
+const FORMS = ['ribbon', 'vortex', 'bloom', 'galaxy', 'knot'];
+let formA = 0, formB = 0, morph = 1, morphT0 = 0, autoForm = true;
+// next form: the timbre picks how far to jump, so bright music and dark music walk different paths
+function setForm(f, time){ formA = formB; formB = f ?? (formB + 1 + Math.floor(F.cent*3.99)) % FORMS.length; morphT0 = time; shapeEl.textContent = FORMS[formB] + (autoForm ? ' (auto)' : ''); }
+let tint = 0, head = 0, cur = 0, paused = false, t0 = performance.now();
+function frame(){
+  requestAnimationFrame(frame);
+  if (paused) return;
+  const time = (performance.now() - t0)/1000;
+  analyse();
+  head = (head + 1) % ROWS;
+  for (let i = 0; i < NB; i++) row[i] = bands[i]*255;
+  gl.bindTexture(gl.TEXTURE_2D, hist);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, head, NB, 1, gl.RED, gl.UNSIGNED_BYTE, row);
+
+  const src = fb[cur], dst = fb[1-cur]; cur = 1-cur;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.viewport(0, 0, W, H);
+  gl.disable(gl.BLEND);
+  gl.useProgram(P_FADE.p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src.t);
+  gl.uniform1i(P_FADE.u.uPrev, 0); gl.uniform1f(P_FADE.u.uTime, time);
+  gl.uniform1f(P_FADE.u.uDecay, .8 - .1*F.onset);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  gl.useProgram(P_PTS.p); const u = P_PTS.u;
+  gl.bindTexture(gl.TEXTURE_2D, hist); gl.uniform1i(u.uHist, 0);
+  gl.uniform1f(u.uHead, head); gl.uniform1f(u.uTime, time); gl.uniform1i(u.uM, PTS);
+  gl.uniform1f(u.uRms, F.rms); gl.uniform1f(u.uBass, F.bass); gl.uniform1f(u.uCent, F.cent);
+  gl.uniform1f(u.uFlat, F.flat); gl.uniform1f(u.uOnset, F.onset);
+  gl.uniform1f(u.uAspect, W/H); gl.uniform1f(u.uDpr, dpr);
+  morph = Math.min(1, (time - morphT0)/3.5);
+  if (autoForm && an && (time - morphT0 > 24 || (F.onset > .8 && F.rms > .1 && time - morphT0 > 10))) setForm(null, time);
+  gl.uniform1i(u.uFormA, formA); gl.uniform1i(u.uFormB, formB); gl.uniform1f(u.uMorph, morph);
+  gl.drawArrays(gl.POINTS, 0, STRANDS*PTS);
+  gl.disable(gl.BLEND);
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.useProgram(P_POST.p); const q = P_POST.u;
+  gl.bindTexture(gl.TEXTURE_2D, dst.t); gl.uniform1i(q.uImg, 0);
+  gl.uniform2f(q.uRes, W, H); gl.uniform1f(q.uTime, time);
+  gl.uniform1f(q.uFlat, F.flat); gl.uniform1f(q.uOnset, F.onset); gl.uniform1f(q.uRms, F.rms);
+  gl.uniform3fv(q.uTint, TINTS[tint]);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  drawMeters();
+}
+requestAnimationFrame(frame);
+
+// ---------- keys / UI ----------
+const ui = document.getElementById('ui'); let uiTimer;
+addEventListener('mousemove', () => { ui.classList.remove('hide'); clearTimeout(uiTimer); uiTimer = setTimeout(() => ui.classList.add('hide'), 3000); });
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (e.target.tagName === 'SELECT') return;
+  if (k === ' ') { e.preventDefault(); document.activeElement.blur(); togglePause(); }
+  if (k === 'm') toggleMute();
+  if (k === 'r') toggleRec();
+  if (k === 'd') $('meters').classList.toggle('hide');
+  if (k === 't') tint = (tint + 1) % TINTS.length;
+  const tnow = (performance.now() - t0)/1000;
+  if (k === 'n') setForm(null, tnow);
+  if (k >= '1' && k <= '5' && +k - 1 !== formB) setForm(+k - 1, tnow);
+  if (k === 'a') { autoForm = !autoForm; shapeEl.textContent = FORMS[formB] + (autoForm ? ' (auto)' : ''); }
+  if (k === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  if (k === 'h') ui.classList.toggle('hide');
+});
+</script>
+</body>
+</html>
