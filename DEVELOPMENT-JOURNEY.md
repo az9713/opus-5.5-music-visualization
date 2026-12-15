@@ -272,7 +272,7 @@ Each is listed in §8 with what it would take.
 4. `.gitignore` excludes `husk_demo.mp4` (79.5 MB original).
 5. Pages: `gh api -X POST repos/az9713/gpt-6.3-astra-music-visualization/pages -f "source[branch]=main" -f "source[path]=/"`.
 
-**Mid-turn: "scrub all personal info except email".** A search found the user's first name 6 times in this doc. I replaced it with "the user". No EXIF data in the JPGs, only encoder tags in the MP4s. I amended the commit and pushed with `--force-with-lease`. The new commit was `2b27994`; `git log -p --all | grep -ci` for the name returned 0. **Caveat:** GitHub can still serve the orphaned first commit `bb567f0` by its exact ID until GitHub garbage-collects it. The email stays as the commit author, as the user asked.
+**Mid-turn: "scrub all personal info except email".** A search found the user's first name 6 times in this doc. I replaced it with "the user". No EXIF data in the JPGs, only encoder tags in the MP4s. I amended the commit and pushed with `--force-with-lease`. The new commit was `2b27994`; `git log -p --all | grep -ci` for the name returned 0. **Caveat:** GitHub can still serve the orphaned first commit `bb567f0` by its exact ID until GitHub garbage-collects it. The email stayed as the commit author at that point, as the user asked; §13 removed it later.
 
 **Verified:** the Pages build reached `built`. `/`, `husk-visualizer.html`, the summary page, `husk_demo_github.mp4` (`video/mp4`, 13,938,460 bytes) and the thumbnail returned HTTP 200. On the live page, a real click on "▶ play demo" gave AudioContext `running` and RMS 1.00. A script click gave RMS 0.00: Chrome starts sound only after a real user gesture. The one console error is a 404 for `favicon.ico`.
 
@@ -365,3 +365,13 @@ Writing the derivations found these facts, each now stated in the page:
 **README.** New sections: the math page with its main results, the 57-track music collection in 3 groups, the second video.
 
 **Tooling friction.** `take_screenshot` in the `chrome-devtools` MCP timed out 4 more times (`Page.captureScreenshot timed out`). The skill's headless `shoot.py` worked with a plain relative path and failed with a `file:///` URL.
+
+## 13. Removing all personal information
+
+**Brief:** "Scrub all personal info" (this time without the email exception).
+
+1. A search of all tracked files found no name, email address, or local path. The only identifier left in the files is the GitHub account name in the repo and Pages URLs, which cannot be removed without moving the repo.
+2. The image files carry no EXIF data (only colour profiles and an encoder comment, `Lavc61.19.101`). The 2 user-made videos show only the visualizer page; a contact sheet of 6 frames from each was checked.
+3. The commit metadata held the personal email in every author and committer field, and each commit message ended with a link to the Claude Code session. `git filter-branch` rewrote every commit: author and committer email changed to the GitHub no-reply address, and the session link removed from each message. The rewritten branch was force-pushed.
+
+**Caveat:** as in §10, GitHub can still serve the old commits by their exact IDs until it garbage-collects them. Only GitHub support can force that sooner.
