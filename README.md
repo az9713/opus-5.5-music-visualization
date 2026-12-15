@@ -55,7 +55,7 @@ The visualizer is one HTML file with no libraries (WebGL2 + Web Audio). It runs 
   `tools/artifact_music.py` cuts them: a plain gain to −18 LUFS (no compressor, so crescendos stay), true peak at most −1 dBTP, a fade-out on excerpts. *Hebrides* ends at −21.6 LUFS because of the peak cap.
 - **No ElevenLabs tracks.** The ElevenLabs Music Terms forbid making the output available for third parties to use or download as a music library. The 57 tracks stay on this site for listening only; the artifact links here.
 - **Removed:** microphone, recording and drag-drop (the artifact frame blocks them) and the 6 synthetic test signals. "Open your own track" still works.
-- **Layout:** the bottom-left holds only the controls and a status line, so the picture stays clear. One card at a time on the right: **Make it your own** (open at load on screens 900 px and wider) or the **data** panel. The card tells a reader how to copy the artifact and offers 4 change ideas; a tap copies one to paste into Chat. The notice, credits and key list sit in the card.
+- **Layout:** the bottom-left holds only the controls and a status line. A small "Make it yours" card at top right (open at load at 900 px and wider; the × closes it) says how to remix a copy, offers 2 tap-to-copy ideas, and credits the music. A "data" button swaps it for the data panel. No key list on the page (keys: space, M, N, 1-5, A, T, O, D, F, H, as on the full site).
 - **Touch screens:** the key list is hidden, a tap shows the controls, and the "data" and "make it yours" buttons open the right-hand card.
 
 ## Sources
