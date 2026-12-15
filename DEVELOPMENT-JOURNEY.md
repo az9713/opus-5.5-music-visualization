@@ -341,3 +341,27 @@ After both fixes: techno 128 onsets/min in Chrome against 129.2 offline; piano 4
 - Scripts kept in the repo (they began in the session scratchpad): `tools/gen_music.py`, `tools/gen_genres.py` (skip files that exist), `tools/husk_features.py`, `tools/genre_atlas.py`. Rebuild: `python tools/husk_features.py music/genres/features.json music/genres/*.mp3 && python tools/genre_atlas.py`.
 
 **Not done:** per-genre screenshots or recordings of the picture; a visual check of the scatter plot; a larger sample per genre (the 15% figure has a wide margin with 2 tracks); a check of ElevenLabs credit use.
+
+## 12. The mathematics page, a second demo video, and the repo rename
+
+**Briefs (verbatim):** "write a detailed mathematical treatment mapping the music to its husk visualization." Then, mid-turn: "compress demo2.mp4 for github repo. add demo2.mp4 compressed to README.md so users can click and play the video. make the math html github page and render it as live web page. Update README.md for the large collection of music and highlight the math formulation." Then: "we need to rename the repo to opus-5.5-music-visualization. update all docs".
+
+**The math page.** `husk-math.html` was built with the `rigorous-explainer` skill: MathJax, numbered definitions, propositions with proofs, 4 figures, problems with solutions, a notation table, all in the dark palette. Figures 2–4 are computed by `tools/husk_math_figs.py`, which uses the same formulas as the page and the offline port for the spectra. Every number in the text was computed, not estimated. The skill's checks passed: `checktex`, `checklt`, `check_links`, `check_svg`, `check_proofs` (every proposition proved), `check_code` (PEP8), `verify_dom` (0 MathJax errors), `check_overlap` (0 after moving 3 labels) and `check_frame` (0 after widening the pipeline figure by 8 px).
+
+Writing the derivations found these facts, each now stated in the page:
+
+- **Trail length still depends on the screen rate.** The feedback decay $d = 0.8$ is applied per screen frame, so the trail half-life is 52 ms at 60 Hz and 22 ms at 144 Hz. The 60 Hz fix of §11 covered the analysis only. Not fixed; listed as fault 1 in the page.
+- **The low end is coarse.** At 48 kHz the 32 bass bands read only FFT bins 2–12, and only 116 of 128 bands have distinct bin ranges.
+- **The bass measure ends at 144 Hz**, not the 150 Hz the UI says ($30\cdot r^{32}$).
+- **A loud sine saturates its band:** $v = 1$ for amplitude $\ge 0.378$ (Blackman coherent gain 0.42).
+- **White-noise flatness is $\sqrt2 e^{-\gamma/2}/\sqrt{\pi/2} = 0.8455$** (Rayleigh magnitudes); the port measured 0.8466.
+- **Near-miss:** my first draft gave the sine's smoothed peak as "about 0.29 at s = 0.43" before the figure script ran. The script printed 0.323 at s = 0.406; the text now uses the computed values. Five other draft claims were corrected against the code before publication (the old orbit period is 209 s, not 126 s; the cross-section is $[-1,1.02]\times[-0.08,0.08]$; 6 of the 8 atlas hits come from 3 mutual pairs; the dust offset is per axis; `Math.random` also feeds the noise demos).
+- **Unexplained:** an early browser test read brightness ≈ 0.33 for an 80 Hz tone; theory and port give 0.156–0.157.
+
+**Demo 2.** The user's `demo2.mp4` (59.6 MB, 68.6 s, 1902×838, 30 fps, 6.95 Mb/s) was compressed with the same settings as demo 1 (H.264 CRF 27, preset slow, AAC 128 kbps, `+faststart`, metadata stripped) to `demo2_github.mp4`, 13.4 MB. `journey/video2-thumbnail.jpg` (frame at 30 s, orange play button) links to its Pages URL in the README. The original is in `.gitignore`.
+
+**Rename.** `gh repo rename opus-5.5-music-visualization`; the git remote was updated. The Pages site moved to `https://az9713.github.io/opus-5.5-music-visualization/`. GitHub redirects the old repo URL, but the old Pages URLs stop working, so every README link was changed. The quoted brief and the command in §10 keep the old name, because they record what was typed at the time.
+
+**README.** New sections: the math page with its main results, the 57-track music collection in 3 groups, the second video.
+
+**Tooling friction.** `take_screenshot` in the `chrome-devtools` MCP timed out 4 more times (`Page.captureScreenshot timed out`). The skill's headless `shoot.py` worked with a plain relative path and failed with a `file:///` URL.

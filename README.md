@@ -1,18 +1,39 @@
-# GPT-6.3 Astra music visualization — "husk"
+# Music visualization — "husk"
 
-A live, in-browser music visualizer in the grainy, monochrome "husk" style that composer Michael Wall describes in his GPT-6.3 Astra field report. Every shape on screen is driven by a named, measured property of the sound. A data panel shows the numbers as they drive the picture.
+A live, in-browser music visualizer in the grainy, monochrome "husk" style that composer Michael Wall describes in his GPT-6.3 Astra field report. Every shape on screen is driven by a named, measured property of the sound. A data panel shows the numbers as they drive the picture. The project includes 57 instrumental tracks made for it (26 genres), a genre study, and a full mathematical treatment of the sound-to-picture map.
 
-[![Demo video: click to play](journey/video-thumbnail.jpg)](https://az9713.github.io/gpt-6.3-astra-music-visualization/husk_demo_github.mp4)
+[![Demo video: click to play](journey/video-thumbnail.jpg)](https://az9713.github.io/opus-5.5-music-visualization/husk_demo_github.mp4)
 
-*Click the picture to play the demo video (90 s, 13.9 MB, with sound).*
+*Click the picture to play demo 1 (90 s, 13.9 MB, with sound).*
+
+[![Demo video 2: click to play](journey/video2-thumbnail.jpg)](https://az9713.github.io/opus-5.5-music-visualization/demo2_github.mp4)
+
+*Click the picture to play demo 2 (69 s, 13.4 MB, with sound). It shows the vortex form with the data panel open.*
+
+## The mathematics: how the sound becomes the picture
+
+**Live page: [husk-math.html](https://az9713.github.io/opus-5.5-music-visualization/husk-math.html)**
+
+The math page derives every step from the audio samples to the pixels, and checks each formula against a measurement:
+
+- **Frequency axis.** A tone of frequency $f$ lands at band $b(f) = 128\,\ln(f/30)/\ln(16000/30)$, so each octave is 14.1 bands and "left = low" is a log-frequency scale. A4 (440 Hz) sits at $s = 0.428$ along each fibre.
+- **The five measures,** with their exact formulas: volume (RMS), bass (mean of bands 0–31), brightness (log spectral centroid), noisiness (spectral flatness; white noise gives $\sqrt2 e^{-\gamma/2}/\sqrt{\pi/2} \approx 0.846$ before scaling), and onsets (spectral flux against an adaptive threshold).
+- **Time constants** of every smoother, $\tau = -\Delta t/\ln(1-\alpha)$: from 21 ms (a band's attack) to 200 ms (brightness).
+- **Geometry:** the ribbon equation, the twist angle $\theta = 2\pi s(0.5 + 1.3C) + 0.35t + 2.5B$, and a proof that the frequency axis never reverses under the sway.
+- **Light:** additive points, trail gain $1/(1-d) = 5$, tone map, dust probability.
+- **A decomposition theorem:** the picture is a fixed function of the last 0.68 s of measured sound, the clock, and a fixed hash layout. There is no randomness and no per-track tuning.
+- **Statistics of the genre atlas,** and a list of known faults (for example, trail length still depends on the screen refresh rate).
+
+The browser and the offline port (`tools/husk_features.py`) agree to within 0.011 on every percentile of every measure.
 
 ## Live pages
 
 | Page | What it is |
 |---|---|
-| [**HUSK visualizer**](https://az9713.github.io/gpt-6.3-astra-music-visualization/husk-visualizer.html) | The visualizer. Pick a demo piece, open an audio file, or use the mic. Press D for the data panel and R to record a video. |
-| [**Genre atlas**](https://az9713.github.io/gpt-6.3-astra-music-visualization/genre-atlas.html) | 26 genres, 52 tracks: what each genre does to the picture, and whether a genre is recognisable. |
-| [**A composer's "second pair of ears"**](https://az9713.github.io/gpt-6.3-astra-music-visualization/astra-musician-second-ears-jerry-ai.html) | A summary of both sources, with each claim checked against OpenAI's documentation and independent tests |
+| [**HUSK visualizer**](https://az9713.github.io/opus-5.5-music-visualization/husk-visualizer.html) | The visualizer. Pick a demo piece, open an audio file, or use the mic. Press D for the data panel and R to record a video. |
+| [**The mathematics**](https://az9713.github.io/opus-5.5-music-visualization/husk-math.html) | Derivations, proofs and measured checks of the whole sound-to-picture map. |
+| [**Genre atlas**](https://az9713.github.io/opus-5.5-music-visualization/genre-atlas.html) | 26 genres, 52 tracks: what each genre does to the picture, and whether a genre is recognisable. |
+| [**A composer's "second pair of ears"**](https://az9713.github.io/opus-5.5-music-visualization/astra-musician-second-ears-jerry-ai.html) | A summary of both sources, with each claim checked against OpenAI's documentation and independent tests |
 
 The visualizer is one HTML file with no libraries (WebGL2 + Web Audio). It runs in Chrome. Other browsers are untested.
 
@@ -23,9 +44,21 @@ The visualizer is one HTML file with no libraries (WebGL2 + Web Audio). It runs 
 
 This project is not affiliated with Michael Wall, Jerry_AI or OpenAI. The visualizer is an independent build in the style the post describes, not Wall's software.
 
-## Music made for the demo
+## The music collection: 57 tracks
 
-The demo menu has 5 instrumental tracks, 45 s each, made with the ElevenLabs Music API (`music_v2`). Each track is written to stress one measure, so you can hear real music and see which visual it drives. The prompts are in [`music/tracks.json`](music/tracks.json). The menu also has 6 synthesized test sounds, each of which changes only one measure.
+All music in this project is instrumental, 45 s per track, made with the ElevenLabs Music API (`music_v2`) and set to the same loudness (−18 LUFS). The visualizer menu lists all of it in 3 groups:
+
+| Group | Tracks | Purpose |
+|---|---|---|
+| Music: showcase | 5 | Each track stresses one measure (table below). Folder `music/`. |
+| Genres | 52 (26 genres × 2) | The genre study. Folder `music/genres/`. |
+| Test sounds | 6 | Synthesized in the page. Each changes only one measure. |
+
+The prompts are in `music/tracks.json` and `music/genres/tracks.json`; the generator scripts are `tools/gen_music.py` and `tools/gen_genres.py` (they read the line `elevenlabs_API_KEY=...` from a local `.env`, which is not committed).
+
+### Showcase tracks
+
+The 5 showcase tracks, 45 s each, are written to stress one measure each, so you can hear real music and see which visual it drives.
 
 | Track | Written to stress | Measured (5th / median / 95th percentile) |
 |---|---|---|
@@ -39,7 +72,7 @@ Numbers come from `tools/husk_features.py` (file `music/features.json`).
 
 ## Genre atlas: is there a pattern per genre?
 
-**Live page: [genre-atlas.html](https://az9713.github.io/gpt-6.3-astra-music-visualization/genre-atlas.html)**
+**Live page: [genre-atlas.html](https://az9713.github.io/opus-5.5-music-visualization/genre-atlas.html)**
 
 26 genres, 2 ElevenLabs tracks each (52 tracks): classical, baroque, film score, 70s pop, 70s folk, disco, funk, jazz, blues, country/bluegrass, bossa nova, salsa, afrobeat, reggae, Celtic, Indian classical, Christmas, metal, punk, synthwave, house, drum and bass, dubstep, hip hop, lo-fi, ambient. Each track is also in the visualizer menu. `tools/husk_features.py` computes the same measures as the page, offline (it matches the browser to within 0.01 on each percentile), and `tools/genre_atlas.py` builds the page.
 
@@ -53,12 +86,12 @@ Each frame, the page measures the sound in the same way for every track:
 |---|---|
 | Spectrum: 128 log bands, 30 Hz–16 kHz | The height of each fibre along its length. The left end is low notes, the right end is high notes. |
 | Volume (RMS) | The width and brightness of the fibre bundle |
-| Bass, 30–150 Hz | The twist angle |
+| Bass, 30–144 Hz | The twist angle |
 | Brightness (spectral centroid) | The twist rate, and which shape comes next |
 | Noisiness (spectral flatness) | Dust, grain and turbulence |
 | Onset (spectral flux jump) | Shorter trails, tear lines, a dust burst, and possibly a shape change |
 
-Each of the five single-measure demo pieces changes only one measure, so you can see which visual it drives. Some motion does not come from the sound: a slow drift, a sway of up to 20°, the smoke trails and the grain. [DEVELOPMENT-JOURNEY.md](DEVELOPMENT-JOURNEY.md) gives these details:
+Each of the five single-measure demo pieces changes only one measure, so you can see which visual it drives. Some motion does not come from the sound: a slow drift, a sway of up to 20°, the smoke trails and the grain. [The mathematics page](https://az9713.github.io/opus-5.5-music-visualization/husk-math.html) gives the exact formulas. [DEVELOPMENT-JOURNEY.md](DEVELOPMENT-JOURNEY.md) gives these details:
 
 - the rubric for each pairing
 - the measured numbers for each demo
