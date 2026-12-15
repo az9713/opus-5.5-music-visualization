@@ -234,7 +234,7 @@ function stopAll(){
 }
 function playFile(f){
   ensureAC(); stopAll();
-  aud.src = URL.createObjectURL(f); aud.play(); $('seek').disabled = false;
+  aud.src = URL.createObjectURL(f); aud.loop = false; aud.play(); $('seek').disabled = false;
   now.textContent = f.name;
 }
 $('file').onchange = e => e.target.files[0] && playFile(e.target.files[0]);
@@ -322,8 +322,33 @@ const DEMOS = [
           const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t+.02); g.gain.exponentialRampToValueAtTime(.001, t+.3+Math.random()*.6); n.connect(bp).connect(g).connect(d.out); n.start(t, Math.random()); n.stop(t+1); }
         step++; }); } },
 ];
-DEMOS.forEach((x, i) => $('demoSel').add(new Option(x.name, i)));
-$('demo').onclick = () => { ensureAC(); stopAll(); const x = DEMOS[$('demoSel').value]; demo = makeDemo(x.build); now.textContent = 'demo: ' + x.name; $('watch').textContent = 'watch → ' + x.watch; };
+// Real music: 45 s instrumental tracks made with ElevenLabs music_v2 (prompts in music/tracks.json)
+const TRACKS = [
+  { name: 'ambient swell', url: 'music/ambient-swell.mp3', watch: 'VOLUME over a whole piece: a drone grows into a wide string climax and fades. The bundle widens and brightens with it; few onsets, so few tears.' },
+  { name: 'techno pulse, 128 bpm', url: 'music/techno-pulse.mp3', watch: 'ONSETS + BASS: a steady kick. The left (low) end jumps on every beat, trails are cut on each hit, and auto-morph changes shape on strong beats.' },
+  { name: 'piano wander', url: 'music/piano-wander.mp3', watch: 'FREQUENCY: single piano notes. Each note lifts the fibres at its own pitch position; the peak moves right as the melody climbs. Little noise, so clean threads.' },
+  { name: 'industrial dust', url: 'music/industrial-dust.mp3', watch: 'NOISINESS: hiss, clanks and grinding. Spectral flatness rises, so the bundle breaks into dust and grain; heavy hits tear the picture.' },
+  { name: 'dark to dawn (orchestra)', url: 'music/dark-to-dawn.mp3', watch: 'BRIGHTNESS: low cellos open into high violins, flutes and glockenspiel. The spectral centroid climbs: bulges move right and the twist winds tighter.' },
+];
+const g1 = document.createElement('optgroup'); g1.label = 'test sounds: one measure each';
+DEMOS.forEach((x, i) => g1.append(new Option(x.name, 'd' + i)));
+const g2 = document.createElement('optgroup'); g2.label = 'music: ElevenLabs tracks';
+TRACKS.forEach((x, i) => g2.append(new Option(x.name, 't' + i)));
+$('demoSel').append(g2, g1);
+// Genre study: 2 ElevenLabs tracks per genre, listed from music/genres/tracks.json
+fetch('music/genres/tracks.json').then(r => r.json()).then(m => {
+  const g = document.createElement('optgroup'); g.label = 'genres: 2 tracks each';
+  Object.entries(m).sort().forEach(([k, v]) => { TRACKS.push({ name: k, url: 'music/genres/' + k + '.mp3', watch: v.genre + ': ' + v.prompt });
+    g.append(new Option(k, 't' + (TRACKS.length - 1))); });
+  $('demoSel').insertBefore(g, g1);
+}).catch(() => {});
+$('demo').onclick = () => {
+  ensureAC(); stopAll();
+  const v = $('demoSel').value, x = (v[0] === 't' ? TRACKS : DEMOS)[+v.slice(1)];
+  if (x.url) { aud.src = x.url; aud.loop = true; aud.play(); $('seek').disabled = false; now.textContent = 'music: ' + x.name; }
+  else { demo = makeDemo(x.build); now.textContent = 'demo: ' + x.name; }
+  $('watch').textContent = 'watch → ' + x.watch;
+};
 
 // ---------- data panel: the measured numbers, each with the visual it drives ----------
 const METERS = [
@@ -377,16 +402,22 @@ const FORMS = ['ribbon', 'vortex', 'bloom', 'galaxy', 'knot'];
 let formA = 0, formB = 0, morph = 1, morphT0 = 0, autoForm = true;
 // next form: the timbre picks how far to jump, so bright music and dark music walk different paths
 function setForm(f, time){ formA = formB; formB = f ?? (formB + 1 + Math.floor(F.cent*3.99)) % FORMS.length; morphT0 = time; shapeEl.textContent = FORMS[formB] + (autoForm ? ' (auto)' : ''); }
-let tint = 0, head = 0, cur = 0, paused = false, t0 = performance.now();
+let tint = 0, head = 0, cur = 0, paused = false, t0 = performance.now(), acc = 0, lastT = 0;
 function frame(){
   requestAnimationFrame(frame);
   if (paused) return;
   const time = (performance.now() - t0)/1000;
-  analyse();
-  head = (head + 1) % ROWS;
-  for (let i = 0; i < NB; i++) row[i] = bands[i]*255;
-  gl.bindTexture(gl.TEXTURE_2D, hist);
-  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, head, NB, 1, gl.RED, gl.UNSIGNED_BYTE, row);
+  // Measure at a fixed 60 Hz, whatever the screen refresh rate: the smoothing and the onset rule are
+  // per-step, so a 144 Hz screen would otherwise read different numbers than a 60 Hz one.
+  acc += Math.min(.1, time - lastT); lastT = time;
+  if (acc >= 1/60) {
+    acc = Math.min(acc - 1/60, 1/60);
+    analyse();
+    head = (head + 1) % ROWS;
+    for (let i = 0; i < NB; i++) row[i] = bands[i]*255;
+    gl.bindTexture(gl.TEXTURE_2D, hist);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, head, NB, 1, gl.RED, gl.UNSIGNED_BYTE, row);
+  }
 
   const src = fb[cur], dst = fb[1-cur]; cur = 1-cur;
   gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.viewport(0, 0, W, H);

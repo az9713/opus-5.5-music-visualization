@@ -11,6 +11,7 @@ A live, in-browser music visualizer in the grainy, monochrome "husk" style that 
 | Page | What it is |
 |---|---|
 | [**HUSK visualizer**](https://az9713.github.io/gpt-6.3-astra-music-visualization/husk-visualizer.html) | The visualizer. Pick a demo piece, open an audio file, or use the mic. Press D for the data panel and R to record a video. |
+| [**Genre atlas**](https://az9713.github.io/gpt-6.3-astra-music-visualization/genre-atlas.html) | 26 genres, 52 tracks: what each genre does to the picture, and whether a genre is recognisable. |
 | [**A composer's "second pair of ears"**](https://az9713.github.io/gpt-6.3-astra-music-visualization/astra-musician-second-ears-jerry-ai.html) | A summary of both sources, with each claim checked against OpenAI's documentation and independent tests |
 
 The visualizer is one HTML file with no libraries (WebGL2 + Web Audio). It runs in Chrome. Other browsers are untested.
@@ -21,6 +22,28 @@ The visualizer is one HTML file with no libraries (WebGL2 + Web Audio). It runs 
 2. **The video:** Jerry_AI 工具X實作X新知, ["音樂家怎麼跟GPT-6.3 Astra合作？讓 AI 聽了 500 多首作品兩遍｜怎麼把 AI 當成自己的第二雙耳朵"](https://www.youtube.com/watch?v=LNds7iGLQz4), YouTube, 2026-12-12, 11:11. It is a Mandarin retelling of Wall's post and reuses his clips.
 
 This project is not affiliated with Michael Wall, Jerry_AI or OpenAI. The visualizer is an independent build in the style the post describes, not Wall's software.
+
+## Music made for the demo
+
+The demo menu has 5 instrumental tracks, 45 s each, made with the ElevenLabs Music API (`music_v2`). Each track is written to stress one measure, so you can hear real music and see which visual it drives. The prompts are in [`music/tracks.json`](music/tracks.json). The menu also has 6 synthesized test sounds, each of which changes only one measure.
+
+| Track | Written to stress | Measured (5th / median / 95th percentile) |
+|---|---|---|
+| ambient swell | volume over a whole piece | volume 0.00 / 0.44 / 0.54; 9 onsets/min |
+| techno pulse, 128 bpm | onsets and bass | 129 onsets/min; bass 0.44 / 0.60 / 0.68 |
+| piano wander | frequency position | noisiness 0.01 / 0.02 / 0.16 (clean threads) |
+| industrial dust | noisiness | noisiness 0.11 / 0.72 / 1.00 |
+| dark to dawn (orchestra) | brightness | brightness 0.40 / 0.59 / 0.66 |
+
+Numbers come from `tools/husk_features.py` (file `music/features.json`).
+
+## Genre atlas: is there a pattern per genre?
+
+**Live page: [genre-atlas.html](https://az9713.github.io/gpt-6.3-astra-music-visualization/genre-atlas.html)**
+
+26 genres, 2 ElevenLabs tracks each (52 tracks): classical, baroque, film score, 70s pop, 70s folk, disco, funk, jazz, blues, country/bluegrass, bossa nova, salsa, afrobeat, reggae, Celtic, Indian classical, Christmas, metal, punk, synthwave, house, drum and bass, dubstep, hip hop, lo-fi, ambient. Each track is also in the visualizer menu. `tools/husk_features.py` computes the same measures as the page, offline (it matches the browser to within 0.01 on each percentile), and `tools/genre_atlas.py` builds the page.
+
+Result in short: the picture shows a genre **family**, not a named genre. For 8 of 52 tracks (15%; chance is 2%) the most similar track is the other track of the same genre. Rhythm density (7 onsets/min for ambient, 234 for punk), noisiness (0.05 ambient, 0.99 drum and bass) and bass (0.12 Indian classical, 0.61 dubstep) sort genres into calm acoustic, dense dance and distorted heavy pictures.
 
 ## How the sound drives the picture
 

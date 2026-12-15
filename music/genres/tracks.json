@@ -1,0 +1,366 @@
+{
+  "classical-1": {
+    "genre": "classical",
+    "prompt": "Classical-era string quartet, bright allegro in a major key, two violins, viola and cello, clear melody and counterpoint, concert-hall acoustics. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "classical-2": {
+    "genre": "classical",
+    "prompt": "Romantic-era symphony orchestra, slow movement that builds: strings, woodwinds, French horns, timpani, sweeping melody, concert hall. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "pop-70s-1": {
+    "genre": "pop-70s",
+    "prompt": "1970s soft-rock pop instrumental: Rhodes electric piano, warm bass guitar, steady drums, acoustic guitar, lush string section, mid-tempo. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "pop-70s-2": {
+    "genre": "pop-70s",
+    "prompt": "1970s disco-pop instrumental: four-on-the-floor drums, octave bass line, funky rhythm guitar, string stabs, brass hits, 120 bpm. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "jazz-1": {
+    "genre": "jazz",
+    "prompt": "Small-combo swing jazz: walking upright bass, ride cymbal swing, comping piano, tenor saxophone solo, medium-up tempo, live club sound. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "jazz-2": {
+    "genre": "jazz",
+    "prompt": "Cool jazz ballad: brushed snare, upright bass, soft piano chords, muted trumpet melody, slow and intimate. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "christmas-1": {
+    "genre": "christmas",
+    "prompt": "Festive Christmas orchestral instrumental: sleigh bells, glockenspiel, pizzicato strings, French horns, warm and joyful, bright major key. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "christmas-2": {
+    "genre": "christmas",
+    "prompt": "Cozy Christmas jazz piano trio instrumental with sleigh bells: piano melody, upright bass, brushed drums, warm and gentle. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "metal-1": {
+    "genre": "metal",
+    "prompt": "Heavy metal instrumental: heavily distorted rhythm guitars, palm-muted riffs, double-kick drums, crash cymbals, aggressive, fast. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "metal-2": {
+    "genre": "metal",
+    "prompt": "Doom metal instrumental: slow, crushing downtuned distorted guitars, heavy drums, droning bass, dark and massive. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "house-1": {
+    "genre": "house",
+    "prompt": "Deep house instrumental at 122 bpm: four-on-the-floor kick, off-beat open hi-hats, warm sub bass, jazzy organ chords, smooth. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "house-2": {
+    "genre": "house",
+    "prompt": "Big-room EDM instrumental at 128 bpm: punchy kick, sidechained supersaw chords, build-up with riser and snare roll, then a loud drop. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "lofi-1": {
+    "genre": "lofi",
+    "prompt": "Lo-fi hip hop instrumental: dusty boom-bap drums, vinyl crackle, mellow jazzy Rhodes chords, soft bass, relaxed 80 bpm. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "lofi-2": {
+    "genre": "lofi",
+    "prompt": "Chill lo-fi beat instrumental: muffled kick and snare, tape hiss, warm guitar loop, soft pads, slow and sleepy. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "reggae-1": {
+    "genre": "reggae",
+    "prompt": "Roots reggae instrumental: one-drop drum groove, deep round bass line, off-beat guitar skank, organ bubble, laid-back 75 bpm. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "reggae-2": {
+    "genre": "reggae",
+    "prompt": "Dub reggae instrumental: heavy bass, sparse drums with echo and spring reverb, off-beat chords, melodica phrases. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "blues-1": {
+    "genre": "blues",
+    "prompt": "Slow Chicago electric blues: expressive bending lead guitar, shuffle drums, walking bass, barrelhouse piano, 12-bar form. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "blues-2": {
+    "genre": "blues",
+    "prompt": "Acoustic Delta blues: fingerpicked steel-string guitar with slide, foot stomp, harmonica phrases, raw and sparse. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "country-1": {
+    "genre": "country",
+    "prompt": "Upbeat country instrumental: twangy telecaster, pedal steel, fiddle, acoustic guitar strumming, train-beat drums. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "country-2": {
+    "genre": "country",
+    "prompt": "Bluegrass instrumental: fast banjo rolls, mandolin, fiddle, upright bass, flatpicked acoustic guitar. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "funk-1": {
+    "genre": "funk",
+    "prompt": "1970s funk instrumental: tight syncopated drums, slap bass, scratchy wah guitar, horn section stabs, clavinet, 105 bpm. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "funk-2": {
+    "genre": "funk",
+    "prompt": "P-funk style groove instrumental: deep synth bass, clavinet riffs, layered horns, heavy one-beat emphasis. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "hiphop-1": {
+    "genre": "hiphop",
+    "prompt": "Boom-bap hip hop instrumental at 90 bpm: hard swung drums, sampled soul chords, deep bass, vinyl texture. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "hiphop-2": {
+    "genre": "hiphop",
+    "prompt": "Trap instrumental at 140 bpm: booming 808 bass, rapid hi-hat rolls, sharp claps, dark bell melody. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "dnb-1": {
+    "genre": "dnb",
+    "prompt": "Liquid drum and bass instrumental at 174 bpm: fast breakbeats, rolling reese bass, lush pads, soulful keys. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "dnb-2": {
+    "genre": "dnb",
+    "prompt": "Neurofunk drum and bass at 174 bpm: aggressive growling bass, tight snappy breaks, dark sci-fi textures. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "ambient-1": {
+    "genre": "ambient",
+    "prompt": "Pure ambient soundscape: slowly evolving synth pads, soft shimmering textures, no drums, very calm and spacious. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "ambient-2": {
+    "genre": "ambient",
+    "prompt": "Ambient drone: deep sustained tones, gentle granular textures, field-recording wind, almost motionless. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "baroque-1": {
+    "genre": "baroque",
+    "prompt": "Baroque harpsichord and string ensemble: lively contrapuntal allegro, basso continuo, bright and ornamented. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "baroque-2": {
+    "genre": "baroque",
+    "prompt": "Baroque pipe organ fugue: interweaving voices, pedal bass, majestic cathedral reverb. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "bossa-1": {
+    "genre": "bossa",
+    "prompt": "Bossa nova instrumental: nylon-string guitar with syncopated bossa rhythm, soft brushed drums, upright bass, flute melody. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "bossa-2": {
+    "genre": "bossa",
+    "prompt": "Samba jazz instrumental: lively samba percussion, acoustic piano, upright bass, saxophone melody. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "punk-1": {
+    "genre": "punk",
+    "prompt": "Fast punk rock instrumental: loud distorted power chords, driving eighth-note bass, frantic fast drums, raw garage sound. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "punk-2": {
+    "genre": "punk",
+    "prompt": "Pop-punk instrumental: bright distorted guitars, energetic snare-heavy drums, catchy guitar lead, 170 bpm. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "synthwave-1": {
+    "genre": "synthwave",
+    "prompt": "1980s synthwave instrumental: gated reverb drums, arpeggiated analog synth bass, bright saw lead, neon nostalgic, 100 bpm. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "synthwave-2": {
+    "genre": "synthwave",
+    "prompt": "Darksynth instrumental: heavy distorted analog bass, pounding drums, menacing synth leads, 118 bpm. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "salsa-1": {
+    "genre": "salsa",
+    "prompt": "Salsa instrumental: piano montuno, congas, timbales, cowbell, bass tumbao, bright trumpet and trombone section. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "salsa-2": {
+    "genre": "salsa",
+    "prompt": "Cuban son instrumental: tres guitar, bongos, maracas, claves, upright bass, warm trumpet. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "afrobeat-1": {
+    "genre": "afrobeat",
+    "prompt": "1970s Afrobeat instrumental: interlocking guitars, driving polyrhythmic drums, deep bass, big horn riffs, organ. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "afrobeat-2": {
+    "genre": "afrobeat",
+    "prompt": "Modern Afrobeats instrumental: log drum bass, shakers, syncopated percussion, smooth guitar licks, 108 bpm. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "celtic-1": {
+    "genre": "celtic",
+    "prompt": "Celtic folk instrumental: fast jig on fiddle and tin whistle, bodhran drum, acoustic guitar, joyful. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "celtic-2": {
+    "genre": "celtic",
+    "prompt": "Slow Celtic air: uilleann pipes melody over soft harp and low drone, wistful. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "indian-1": {
+    "genre": "indian",
+    "prompt": "Indian classical instrumental: sitar raga with tanpura drone, tabla entering and building speed. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "indian-2": {
+    "genre": "indian",
+    "prompt": "Indian classical bansuri flute alap over tanpura drone, slow and meditative, then gentle tabla. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "dubstep-1": {
+    "genre": "dubstep",
+    "prompt": "Heavy dubstep instrumental at 140 bpm: half-time drums, massive wobble bass, metallic growls, big drop. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "dubstep-2": {
+    "genre": "dubstep",
+    "prompt": "Melodic dubstep instrumental: emotional supersaw chords, half-time drums, heavy bass drop, soaring lead. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "filmscore-1": {
+    "genre": "filmscore",
+    "prompt": "Epic film-score trailer music: huge taiko drums, brass ostinato, choir-like synth pads, building to a massive hit. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "filmscore-2": {
+    "genre": "filmscore",
+    "prompt": "Gentle film-score theme: solo piano and warm strings, tender, slowly swelling, cinematic. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "disco-1": {
+    "genre": "disco",
+    "prompt": "Classic late-1970s disco instrumental at 120 bpm: four-on-the-floor kick, open hi-hat on the off-beats, octave-jumping bass, lush violin section, funky guitar, brass. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "disco-2": {
+    "genre": "disco",
+    "prompt": "Euro-disco instrumental at 124 bpm: pulsing sequenced synth bass, steady kick, sparkling synth arpeggios, string pads, handclaps. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "folk-70s-1": {
+    "genre": "folk-70s",
+    "prompt": "Early-1970s American folk-pop instrumental: warm strummed 12-string acoustic guitar, gentle fingerpicking, soft upright bass, light brushes, mountain and open-road feeling, sunny and sincere. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  },
+  "folk-70s-2": {
+    "genre": "folk-70s",
+    "prompt": "1970s singer-songwriter folk instrumental: fingerpicked acoustic guitar, harmonica melody, soft piano, light shaker, wistful and pastoral. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "ambient-swell": {
+    "prompt": "Slow cinematic ambient piece in D minor, about 60 bpm. It starts almost silent with one sustained low synth drone, then warm strings and a soft wordless pad swell to a loud, wide climax around the middle, then fade back to near silence. Instrumental, no vocals, no drums.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11 (so quiet and loud tracks drive the picture at similar levels)"
+  },
+  "techno-pulse": {
+    "prompt": "Dark minimal techno at 128 bpm. Deep punchy four-on-the-floor kick drum, rolling sub bass, crisp off-beat hi-hats, sparse metallic percussion. Hypnotic, steady, driving. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11 (so quiet and loud tracks drive the picture at similar levels)"
+  },
+  "piano-wander": {
+    "prompt": "Solo grand piano, sparse and lyrical, about 72 bpm. A single melody that wanders from the low register up to very high notes and back down, with clear single notes and a few gentle chords. Close and dry, little reverb. Instrumental.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11 (so quiet and loud tracks drive the picture at similar levels)"
+  },
+  "industrial-dust": {
+    "prompt": "Dystopian industrial soundscape. Distorted metallic clanks, hissing white-noise bursts, grinding machine textures over a low drone, occasional heavy hits. Gritty, harsh, lo-fi, bleak. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11 (so quiet and loud tracks drive the picture at similar levels)"
+  },
+  "dark-to-dawn": {
+    "prompt": "Orchestral piece that moves from dark to bright. It begins with low cellos and double basses, muffled and dark, then gradually adds violas, violins, flutes and glockenspiel, and ends on a brilliant, high, shimmering major chord. Instrumental, no vocals.",
+    "model_id": "music_v2",
+    "music_length_ms": 45000,
+    "post_processing": "ffmpeg loudnorm I=-18 LUFS, TP=-1.5 dB, LRA=11 (so quiet and loud tracks drive the picture at similar levels)"
+  }
+}
