@@ -448,3 +448,19 @@ I also fixed the vortex winding and the bloom curl, which are the same kind of b
 **Also.** The data panel label now says "bass 30–144 Hz" (band 31 ends at $30 \cdot r^{32} = 144$ Hz).
 
 **Docs.** Math page: equation (14), Proposition 8 and its proof, the paragraph after it, Theorem 1 (the frame length $\Delta t_n$ is now an input), §10 item 1, problem K2, the symbol table. README: the list of known faults.
+
+## 18. A copy for a Claude artifact, with public-domain music
+
+**Goal.** Publish the visualizer as a Claude artifact that anyone may copy. A copy must not carry the ElevenLabs tracks: the ElevenLabs Music Terms (§4.2, §4.8(f)) forbid a "Music Library", that is output made available for third parties to use, download or incorporate.
+
+**Music search.** A Commons API search for Musopen audio returned 438 files (117 CC0, 284 "Public domain", 15 CC BY / CC BY-SA, others). "Public domain" on Commons often tags only the composition, so each candidate's wikitext was read for the *recording* licence. Chosen: Grieg *Mountain King* and Mendelssohn *Hebrides* (Musopen Symphony, recording `{{PD-author|Musopen}}`), Chopin Op. 9 No. 2 (Peter Johnston, `{{Cc-zero}}`), Bach Italian Concerto Presto (Radek Materka, `{{Cc-zero}}`), Offenbach Can-Can (Musopen, public-domain dedication). Rejected: Dvořák *Carnival Overture* (a wind-band arrangement that can carry its own copyright), all CC BY files. The user approved the list before any download.
+
+**Problems.** (1) Commons rate-limited the API after about 10 calls, and 2 of 5 downloads returned a 3,247-byte HTML error page. The SHA-1 check against the API value caught both; a later retry passed. (2) A 2 s RMS / spectral-centroid profile showed that the *Hebrides* opening has volume swells but no steady low-to-bright rise, so its note describes swells; the *Mountain King* covers low-to-bright (centroid about 450 → 2,400 Hz, RMS about −39 → −15 dB).
+
+**Cutting** (`tools/artifact_music.py`). Excerpt ends sit on phrase dips in the profile (Chopin 115 s, Bach 104 s, Hebrides 120 s). Each file gets one gain to −18 LUFS, capped so the true peak stays at −1 dBTP; no compressor, so crescendos keep their range. Measured: 4 files at −18.0 ± 0.1 LUFS, *Hebrides* −21.6 LUFS (peak cap). Total 9.1 MB, MP3 VBR `-q:a 2`.
+
+**Page** (`artifact/index.html`). Removed mic, recording, drag-drop, the 6 synthetic test signals and the genre fetch. Added the notice ("These recordings are public domain and free to copy. The genre collection on the full site is for listening only."), credits linking each Commons page, links to the full site and the math page, `<meta name="claude:search">`. Touch: the keyboard hints are hidden under `(pointer:coarse)` or 600 px, `pointerdown` also shows the controls, and the data panel starts closed below 900 px.
+
+**Verification.** Local Chrome: plays, no console errors, layouts at 720 px and 390 px (emulated). In the claude.ai artifact frame: the Grieg played, seeking to 2:05 worked, RMS 0.24, centroid 0.68, colour ash. The owner's "Duplicate" copy kept the 5 MP3s and played them. Not tested: "Make a copy" by another account, a real phone.
+
+**Left for the owner.** Sharing the artifact publicly and adding it to Explore (the publishing server cannot change sharing). Until then the artifact link opens only for its owner.

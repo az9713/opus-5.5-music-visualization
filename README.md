@@ -38,6 +38,25 @@ The browser and the offline port (`tools/husk_features.py`) agree to within 0.01
 
 The visualizer is one HTML file with no libraries (WebGL2 + Web Audio). It runs in Chrome. Other browsers are untested.
 
+## Claude artifact copy (free to copy)
+
+[`artifact/`](artifact/) is a copy of the visualizer for a Claude artifact: [husk — music visualizer](https://claude.ai/artifact/BhiamnHYuQqNqbKX84NCu4). Anyone can "Make a copy" of an artifact, so it holds only material that is free to copy:
+
+- **Music:** 5 public-domain recordings from [Musopen](https://musopen.org/) on Wikimedia Commons. The recording licence of each file was checked on its Commons page (CC0 or released to the public domain by Musopen, not only "the composition is old").
+
+  | Track | Length | Recording licence |
+  |---|---|---|
+  | [Grieg, *In the Hall of the Mountain King*](https://commons.wikimedia.org/wiki/File:Grieg_-_Peer_Gynt_Suite_No._1,_Op._46_-_IV._In_the_Hall_of_the_Mountain_King_(Musopen_Symphony).flac), Musopen Symphony | 2:34 | PD-author (Musopen) |
+  | [Offenbach, Can-Can](https://commons.wikimedia.org/wiki/File:Offenbach_-_Orpheus_in_the_Underworld_-_Overture,_Can_Can_section.ogg), Musopen | 1:47 | Public-domain dedication |
+  | [Chopin, Nocturne Op. 9 No. 2](https://commons.wikimedia.org/wiki/File:Chopin_Nocturne_No._2_in_E_Flat_Major,_Op._9.ogg), Peter Johnston | 1:55 (excerpt) | CC0 |
+  | [Bach, Italian Concerto, Presto](https://commons.wikimedia.org/wiki/File:J._S._Bach_-_Italian_Concerto,_BWV._971_-_3._Presto.ogg), Radek Materka | 1:44 (excerpt) | CC0 |
+  | [Mendelssohn, *Hebrides Overture*](https://commons.wikimedia.org/wiki/File:Mendelssohn_-_Hebrides_Overture,_Op._26_(Musopen_Symphony).flac), Musopen Symphony | 2:00 (opening) | PD-author (Musopen) |
+
+  `tools/artifact_music.py` cuts them: a plain gain to −18 LUFS (no compressor, so crescendos stay), true peak at most −1 dBTP, a fade-out on excerpts. *Hebrides* ends at −21.6 LUFS because of the peak cap.
+- **No ElevenLabs tracks.** The ElevenLabs Music Terms forbid making the output available for third parties to use or download as a music library. The 57 tracks stay on this site for listening only; the artifact links here.
+- **Removed:** microphone, recording and drag-drop (the artifact frame blocks them) and the 6 synthetic test signals. "Open your own track" still works.
+- **Touch screens:** the keyboard hints are hidden, a tap shows the controls, and the data panel starts closed below 900 px (the D key opens it, so a phone cannot open it).
+
 ## Sources
 
 1. **The X post:** Michael Wall (@sound4movement), ["gpt-6.3 astra for professional musicians"](https://x.com/sound4movement/status/2131466762399162531), X Article, 2026-12-11. Wall is a dance composer and an early tester of GPT-6.3 Astra. In use 4 of his post he describes "husk" visuals that are driven by frequency, volume and timbre.
