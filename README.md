@@ -19,7 +19,7 @@ The math page (rendered with MathJax) derives every step from the audio samples 
 - **Frequency axis.** A tone of frequency *f* lands at band *b*(*f*) = 128 · ln(*f*/30) / ln(16000/30), so each octave is 14.1 bands and "left = low" is a log-frequency scale. A4 (440 Hz) sits at *s* = 0.428 along each fibre.
 - **The five measures,** with their exact formulas: volume (RMS), bass (mean of bands 0–31), brightness (log spectral centroid), noisiness (spectral flatness; white noise gives √2 · e<sup>−γ/2</sup> / √(π/2) ≈ 0.846 before scaling), and onsets (spectral flux against an adaptive threshold).
 - **Time constants** of every smoother, τ = −Δ*t* / ln(1 − α): from 21 ms (a band's attack) to 200 ms (brightness).
-- **Geometry:** the ribbon equation, the viewer camera (orbit and zoom; the frequency order is guaranteed for orbits up to 27°), the twist angle θ = 2π*s*(0.5 + 1.3*C*) + 0.35*t* + 2.5*B*, and a proof that the frequency axis never reverses under the sway.
+- **Geometry:** the ribbon equation, the viewer camera (orbit and zoom; the frequency order is guaranteed for orbits up to 27°), the twist angle θ = 2π*s* · 1.384 + 0.35*t* + 2.5*B* (the number of turns is fixed; brightness drives colour), and a proof that the frequency axis never reverses under the sway.
 - **Light:** additive points, trail gain 1/(1 − *d*) = 5, tone map, dust probability.
 - **Colour (new):** by default, brightness *C* sets the tint on a straight line from ember E = (1, 0.45, 0.15) to ash A = (0.80, 0.90, 1.00): *u* = clamp((*C* − 0.30)/0.55, 0, 1), τ = E + *u*(A − E). A proof shows that a brighter sound never gives a darker tint (luminance rises by a factor of 2.27, CIELAB *L*\* from 64.6 to 90.0), and that the colour can be read back as brightness. The page cites the listening studies behind the choice and says which part of it is a design choice.
 - **A decomposition theorem:** the picture is a fixed function of the last 0.68 s of measured sound, the clock, and a fixed hash layout. There is no randomness and no per-track tuning.
@@ -88,7 +88,7 @@ Each frame, the page measures the sound in the same way for every track:
 | Spectrum: 128 log bands, 30 Hz–16 kHz | The height of each fibre along its length. The left end is low notes, the right end is high notes. |
 | Volume (RMS) | The width and brightness of the fibre bundle |
 | Bass, 30–144 Hz | The twist angle |
-| Brightness (spectral centroid) | The colour (default: dark ember for dark sounds, pale ash for bright sounds), the twist rate, and which shape comes next |
+| Brightness (spectral centroid) | The colour (default: dark ember for dark sounds, pale ash for bright sounds), and which shape comes next |
 | Noisiness (spectral flatness) | Dust, grain and turbulence |
 | Onset (spectral flux jump) | Shorter trails, tear lines, a dust burst, and possibly a shape change |
 

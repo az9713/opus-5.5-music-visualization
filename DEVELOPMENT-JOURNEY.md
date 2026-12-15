@@ -94,7 +94,7 @@ This table is the core of the system. Every row is in the vertex shader `VS_PTS`
 | Spectrum band at position *s* | the width of the bundle and the fibre brightness at that point | louder → wider, brighter |
 | Volume | the overall width of the bundle and its overall brightness | louder → wider, brighter |
 | Bass | the twist angle (`uBass*2.5` rad) | more bass → more twist |
-| Brightness | the twist rate along the fibre (`.5+1.3*uCent` turns) and which form auto-morph picks next | brighter → tighter twist, bigger jump |
+| Brightness | the twist rate along the fibre (`.5+1.3*uCent` turns) and which form auto-morph picks next. **Changed in §14 and §16:** brightness now drives the colour; the twist rate is fixed at 1.384 turns | brighter → tighter twist, bigger jump (now: brighter → lighter, cooler colour, bigger jump) |
 | Noisiness | the dust fraction (5% → 50% of particles), grain strength and fibre turbulence | noisier → dustier, grainier, rougher |
 | Onset | shorter trails (decay 0.8 → 0.7), horizontal tear lines, a dust burst, and possibly a change of form | hit → visible discontinuity |
 
@@ -389,7 +389,7 @@ Writing the derivations found these facts, each now stated in the page:
 3. **Invariance.** The ramp bounds C₀ = 0.30 and C₁ = 0.85 are fixed for every track. They come from the 57 bundled tracks (lowest 5th percentile 0.316, highest 95th percentile 0.828). On the raw range [0, 1] real music would use only about half of the ramp.
 4. **Override.** `T` steps auto → bone → ember → ash → rust → phosphor → auto. The UI line shows the current mode ("colour: brightness (auto)").
 
-**Kept on purpose.** Brightness still also drives the twist rate and the next form. Taking twist rate away would change the geometry and its proofs; it was not asked for.
+**Kept at first.** Brightness still also drove the twist rate and the next form. The twist rate was removed later, in §16.
 
 **Rejected.** Hue by frequency along the fibre (position already shows frequency); pitch class to hue (no agreed mapping, and the FFT cannot separate semitones below about 200 Hz); a rainbow (not husk). A blackbody (kelvin) curve was considered; a straight RGB line was chosen because its proofs are short and it is exactly invertible. The endpoints are warm and cool but are not calibrated in kelvin.
 
@@ -414,3 +414,23 @@ Writing the derivations found these facts, each now stated in the page:
 **Not built.** Roll (rotation about the viewing axis), two-finger pinch zoom on touch screens, and a saved view between visits. The smoke trails are screen-space feedback, so during a fast orbit they smear sideways; this was kept because it matches the style.
 
 **Verification.** Chrome, techno pulse playing (real click). Synthetic pointer drag of 200 × 60 px plus one wheel step gave yaw 1.60 rad, pitch 0.48 rad, distance 3.64, and the eased view reached them within 1.5 s. `journey/orbit-side.jpg` shows the ribbon from the side (yaw 92°). Twenty `+` presses stopped at distance 1.2; `O` and double-click both returned (0, 0, 2.7). `journey/orbit-close.jpg` shows the galaxy form at distance 1.2 with no artefacts. Math page checks: `checktex` 0, `checklt` 0, `check_links` 0 broken, `check_proofs` 0 unproved, `verify_dom` 0 MathJax errors, `check_prose` 0.
+
+## 16. Brightness no longer drives the twist
+
+**Brief:** the user approved my recommendation: "remove brightness from the twist rate and fix the twist at 1.38 turns, the value for a typical track", and asked to update all docs. Same turn: "please force push to remove HANDOFF.md from history".
+
+**Why.** After §14, brightness had 3 jobs: colour, twist rate and the next form. Rubric test 2 asks for one main job per measure. Twist rate also failed rubric test 1 (no listening study links brightness to twist); colour passes it for lightness.
+
+**Code** (`husk-visualizer.html`): each use of `uCent` in the vertex shader became the value the old formula gave at C = 0.68, the median brightness of the 52 genre tracks:
+
+| Form | Before | After |
+|---|---|---|
+| ribbon, galaxy, knot (twist `th`) | `s*6.2832*(.5+1.3*uCent)` | `s*6.2832*1.384` (1.384 turns) |
+| vortex (winding) | `s*12.566*(.5+uCent)` | `s*12.566*1.18` (2.36 turns) |
+| bloom (curl) | `s*(1.5+2.*uCent)` | `s*2.86` (2.86 rad) |
+
+I also fixed the vortex winding and the bloom curl, which are the same kind of brightness-to-twist mapping in the other forms. The `uCent` uniform and its upload were removed. Brightness now drives only the colour and the choice of the next form. The data panel, the filter-sweep watch text and the "dark to dawn" watch text now name the colour, not the twist.
+
+**Docs.** Math page: equation (12), its reading paragraph, Table 2 (vortex, bloom), Table 3, §10 item 6 ("Two mappings are design choices"). README: the twist formula and the mapping table. Genre atlas (via `tools/genre_atlas.py`, regenerated): the column "brightness → colour", and the bass and brightness notes. On the colour ramp, most genres sit at u = 0.55–0.89; ambient, lo-fi and film score sit at u = 0.33–0.40.
+
+**History rewrite.** `HANDOFF.md` was removed from every commit with `git filter-branch --index-filter 'git rm --cached --ignore-unmatch HANDOFF.md'` and force-pushed. The file stays on disk and in `.gitignore`. As in §10 and §13, GitHub can still serve the old commits by their exact IDs until it garbage-collects them.

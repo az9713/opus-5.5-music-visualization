@@ -98,16 +98,16 @@ level differences that real masters have (a metal master is louder than a folk m
 <ul>
 <li><b>Rhythm density sorts genres into calm and busy pictures.</b> Ambient (7 onsets/min), Indian classical (39) and film score (51) give few tears; the picture flows. Punk (234), funk (230), afrobeat (222), salsa (219) and the dance genres (180–200) tear and re-cut the trails 3–4 times a second.</li>
 <li><b>Electronic bass music and distorted guitars fill the picture with dust.</b> Noisiness median: drum and bass 0.99, dubstep 0.99, disco 0.91, punk 0.86, house 0.83, metal 0.82. Ambient is 0.05, film score and lo-fi 0.15. Acoustic folk is a surprise at 0.74: dense strummed steel strings are noise-like to this measure.</li>
-<li><b>Bass separates "heavy" from "light".</b> Bass median is 0.55–0.61 for metal, dubstep, drum and bass, hip hop, afrobeat, punk and house (strong twist); it is 0.12–0.15 for ambient and Indian classical (the bundle barely twists).</li>
+<li><b>Bass separates "heavy" from "light".</b> Bass median is 0.55–0.61 for metal, dubstep, drum and bass, hip hop, afrobeat, punk and house (large twist angle); it is 0.12–0.15 for ambient and Indian classical (small twist angle).</li>
 <li><b>Compressed genres hold a constant width.</b> Volume range (95th−5th percentile) is lowest for metal 0.19, punk 0.22 and drum and bass 0.26: the bundle stays the same width. Reggae and film score reach 0.56: the bundle breathes.</li>
-<li><b>Brightness is consistent inside a genre but has a narrow range.</b> It has the highest between/within ratio (3.25), but most genres sit between 0.60 and 0.79; only ambient (0.48), lo-fi (0.49) and film score (0.52) are clearly darker. On screen, the twist-rate change between two genres is small.</li>
+<li><b>Brightness is consistent inside a genre but has a narrow range.</b> It has the highest between/within ratio (3.25), but most genres sit between 0.60 and 0.79; only ambient (0.48), lo-fi (0.49) and film score (0.52) are clearly darker. On screen, most genres sit on the pale half of the colour ramp (u = 0.55 to 0.89); ambient, lo-fi and film score are clearly more ember (u = 0.33 to 0.40).</li>
 </ul>
 <p><b>What does not hold:</b> genres that share a groove family share a picture. Disco sits next to 70s disco-pop, metal next to punk, funk next to afrobeat, folk next to Christmas. So the picture shows a <i>family</i> (calm acoustic, dense dance, distorted heavy), not a named genre. Only drum and bass, dubstep and Indian classical had both tracks as each other's nearest neighbour; their sound is narrow and specific.</p></div>
 <h2>All tracks</h2>
 <p>Columns are medians over the 45 s. <i>Dynamic range</i> = 95th − 5th percentile of volume. <i>Spectrum</i> = average of the 128 bands,
 left = 30 Hz, right = 16 kHz: this is the shape the fibres take on average. <i>Nearest</i> is green when it is the genre twin.
 <i>Twin rank</i> = position of the twin in the similarity list (1 = nearest).</p>
-<table><tr><th>genre</th><th>track</th><th>volume → width</th><th>dynamic range</th><th>bass → twist</th><th>brightness → twist rate</th>
+<table><tr><th>genre</th><th>track</th><th>volume → width</th><th>dynamic range</th><th>bass → twist</th><th>brightness → colour</th>
 <th>noisiness → dust</th><th>onsets/min → tears</th><th>spectrum (fibre shape)</th><th>nearest track</th><th>twin rank</th></tr>
 {"".join(rows)}</table>
 <p style="margin-top:24px">Prompts: <code>music/genres/tracks.json</code>. Measures: <code>music/genres/features.json</code>.
