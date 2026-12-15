@@ -320,6 +320,8 @@ $$\theta(s) = 2\pi s\,(0.5 + 1.3C) + 0.35t + 2.5B + 0.04\,a_j. \tag{12}$$</li>
 
 <p>The result is for the centreline in world coordinates. The perspective division in the projection (<a class="secref" href="#light">§6</a>) and the cross-section offset can bend individual points, but the margin of 1.55 against 2.35 leaves room: the ordering holds for the bundle as a whole. The bound would fail for a sway angle above about 0.82 rad, which is where $2.5\cos\psi = 2.33\sin\psi$.</p>
 
+<p><b>The viewer camera.</b> The viewer can orbit the scene (drag), zoom (wheel) and reset the view (double-click or <code>O</code>). The orbit adds a yaw $\eta$ about the vertical axis and then a pitch $\chi$ about the horizontal axis (<a class="secref" href="#light">§6</a>). The pitch leaves the horizontal coordinate $x'$ unchanged, so it cannot reverse the order. The yaw adds to the sway, so the proof of Proposition 7 applies with $\psi + \eta$ in place of $\psi$: the order is guaranteed for every $t$ while $|\eta| \le \arctan(2.5/2.33) - 0.35 = 0.47$ rad (27°). Beyond that, the viewer has chosen a view in which "left is low" no longer holds, for example the side view in which the ribbon is seen end-on. The default view ($\eta = \chi = 0$, distance 2.7) is the reference view of rubric test 5.</p>
+
 <h3 id="forms">5.3 The other forms and the morph</h3>
 
 <p>Four further forms use the same inputs in different geometry. Table 2 states where each input goes. The choice of form is a design choice, not a measurement; the forms exist because a single ribbon looked "always stripe like", in the user's words.</p>
@@ -339,10 +341,10 @@ where $h_j$ is a hash of the fibre index. Fibre $j$ starts to move at $u = 0.375
 
 <h2 id="light">6. Light: brightness, trails, dust, grain and colour</h2>
 
-<p><b>Projection.</b> After the sway, a point is projected with the camera at distance 2.7: the screen coordinates are $(P_x, P_y)\cdot1.55/(2.7 - P_z)$, with the vertical coordinate scaled by $\min(\text{aspect}, 2)/1.6$ to fill a wide window.</p>
+<p><b>Projection.</b> After the sway, the point is rotated by the viewer yaw $\eta$ about the vertical axis and by the viewer pitch $\chi \in [-1.5, 1.5]$ about the horizontal axis, and projected with the camera at distance $D \in [1.2, 8]$: the screen coordinates are $(P_x, P_y)\cdot1.55/(D - P_z)$, with the vertical coordinate scaled by $\min(\text{aspect}, 2)/1.6$ to fill a wide window. A point with $D - P_z \lt 0.25$ (behind or at the eye) is not drawn. The defaults are $\eta = \chi = 0$ and $D = 2.7$; all formulas below use $D$.</p>
 
 <p><b>Point brightness.</b> Each point adds light
-$$\ell = 0.2\,\big(0.03 + 0.55\,\sigma^2 + 0.12V\big)\cdot E(s)\cdot\frac{1}{1 + 0.06a_j}\cdot\lambda_j\cdot\delta\cdot\frac{2.4}{2.7 - P_z}, \tag{13}$$
+$$\ell = 0.2\,\big(0.03 + 0.55\,\sigma^2 + 0.12V\big)\cdot E(s)\cdot\frac{1}{1 + 0.06a_j}\cdot\lambda_j\cdot\delta\cdot\frac{2.4}{D - P_z}, \tag{13}$$
 where $E(s)$ fades the two ends of the fibre, $\lambda_j = 16$ for a lead fibre and 1 otherwise, and $\delta = 0.5$ for a dust point and 1 otherwise. The quadratic $\sigma^2$ makes loud bands much brighter than quiet ones; the age factor dims the wake; the last factor makes nearer points brighter.</p>
 
 <p><b>Additive accumulation and trails.</b> The points are summed into a floating-point image $G$. Before each screen frame $n$, the previous image is zoomed by a factor $0.996$, shifted slightly and multiplied by a decay $d$:
@@ -391,7 +393,7 @@ The red term is the only negative one. Because $g'$ is increasing, $g'(\tau_R) \
 <p>The sections above give every map in the pipeline. Collecting their inputs answers the question of <a class="secref" href="#origin">§0</a>.</p>
 
 <div class="thm"><b>Theorem 1 (what the picture is a function of).</b> There is a fixed function $\Psi$, the same for every audio input, such that the picture at screen frame $n$ and time $t$ is
-$$\mathcal{I}_n = \Psi\Big(\underbrace{\mathbf{F}_{m-41},\dots,\mathbf{F}_{m}}_{\text{audio, last }0.68\text{ s}},\;\; \underbrace{G_{n-1}}_{\text{trail memory}},\;\; \underbrace{t,\; t_0,\; A,\; B}_{\text{clock and form state}},\;\; \underbrace{\text{aspect},\; \text{tint mode}}_{\text{viewer settings}}\Big),$$
+$$\mathcal{I}_n = \Psi\Big(\underbrace{\mathbf{F}_{m-41},\dots,\mathbf{F}_{m}}_{\text{audio, last }0.68\text{ s}},\;\; \underbrace{G_{n-1}}_{\text{trail memory}},\;\; \underbrace{t,\; t_0,\; A,\; B}_{\text{clock and form state}},\;\; \underbrace{\text{aspect},\; \text{tint mode},\; \eta,\; \chi,\; D}_{\text{viewer settings}}\Big),$$
 where $m$ is the latest analysis step. The function $\Psi$ contains no random numbers, and the feature states $\mathbf{F}$ are computed from the audio alone.</div>
 <div class="proof">Go through the stages of Fig. 1. <i>Analysis:</i> equations (2)–(9) and the silence gate use only the audio frame and the previous feature state, with constants fixed in the code; there is no per-track parameter. <i>Memory:</i> the history holds $\boldsymbol\beta$ for the last 64 steps, and Definition 4 reads ages 0 to 41. <i>Geometry:</i> equations (10)–(12), Table 2 and the morph use $\boldsymbol\beta$ through $\sigma$, the scalars $V, B, C, O, \Phi$ of the current step, the fixed hash $h$, the clock $t$, and the form state $(A, B, t_0)$. <i>Light:</i> equations (13)–(14), the tone map, dust, grain and tears use the geometry, $\Phi$, $O$, $t$, the hash, and $G_{n-1}$. The only random generator in the page (<code>Math.random</code>) fills the noise buffer of the synthesized demos, which makes sound, not picture. The hash $h$ is a fixed formula, not a random draw. <span class="qed">∎</span></div>
 
@@ -513,6 +515,7 @@ print(measures(0.5*np.sin(2*np.pi*440*t)))</code></pre></div>
 <tr><td>$w$, $\theta$, $\psi$</td><td>ribbon half-width, twist angle, sway angle</td><td>eqs. (11), (12); $|\psi| \le 0.35$</td></tr>
 <tr><td>$G_n$, $d$</td><td>accumulated image, trail decay per frame</td><td>$d = 0.8 - 0.1\,O$</td></tr>
 <tr><td>$h$</td><td>fixed hash function</td><td>$[0,1)$</td></tr>
+<tr><td>$\eta$, $\chi$, $D$</td><td>viewer yaw, pitch and camera distance</td><td>default 0, 0, 2.7; $|\chi| \le 1.5$; $D \in [1.2, 8]$</td></tr>
 <tr><td>$\boldsymbol\tau$, $u$</td><td>tint (red, green, blue), position on the colour ramp, eq. (16)</td><td>$[0,1]^3$; $[0,1]$</td></tr>
 <tr><td>$\mathbf{E}$, $\mathbf{A}$, $C_0$, $C_1$</td><td>ember and ash ends of the ramp, brightness bounds</td><td>$(1,0.45,0.15)$, $(0.8,0.9,1)$; 0.30, 0.85</td></tr>
 </table>

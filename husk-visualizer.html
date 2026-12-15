@@ -8,6 +8,7 @@
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden;font:12px/1.5 ui-monospace,Consolas,monospace;color:#cbd5e1}
   canvas{display:block;width:100vw;height:100vh}
+  #c{touch-action:none;cursor:grab}
   #ui{position:fixed;left:20px;bottom:18px;transition:opacity .6s}
   #ui.hide{opacity:0;pointer-events:none}
   #ui h1{margin:0 0 6px;font-size:13px;letter-spacing:.3em;color:#e2e8f0;font-weight:400}
@@ -35,7 +36,7 @@
   <div class="row"><select id="demoSel"></select><button id="demo">▶ play demo</button><label class="btn">open audio<input id="file" type="file" accept="audio/*,video/*" hidden></label><button id="mic">mic</button><button id="rec">● rec</button></div>
   <div class="row"><button id="play">pause</button><input id="seek" type="range" min="0" max="1" step="any" value="0" disabled><span id="time">–</span>
     vol <input id="vol" type="range" min="0" max="1.5" step="0.01" value="1"><button id="mute">mute</button></div>
-  <div id="hint">drop a file anywhere · space pause · M mute · R record · N next shape · 1-5 pick shape · A auto-morph · T colour · D data panel · F fullscreen · H hide<br>shape: <span id="shape">ribbon (auto)</span> · colour: <span id="tintName">brightness (auto)</span> · <span id="now">no input</span></div>
+  <div id="hint">drop a file anywhere · space pause · M mute · R record · N next shape · 1-5 pick shape · A auto-morph · T colour · drag orbit · wheel zoom · O reset view · D data panel · F fullscreen · H hide<br>shape: <span id="shape">ribbon (auto)</span> · colour: <span id="tintName">brightness (auto)</span> · <span id="now">no input</span></div>
   <div id="watch"></div>
 </div>
 <div id="meters"><b>what the picture is listening to</b>
@@ -60,6 +61,7 @@ out vec2 uv; void main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); uv=p; 
 const VS_PTS = `#version 300 es
 precision highp float;
 uniform sampler2D uHist; uniform float uHead, uTime, uRms, uBass, uCent, uFlat, uOnset, uAspect, uDpr;
+uniform float uYaw, uPitch, uDist;   // viewer camera: drag to orbit, wheel to zoom (default 0, 0, 2.7)
 uniform int uM;
 out float vA; out float vDust;
 float h(float n){ return fract(sin(n*127.1+311.7)*43758.5453); }
@@ -120,9 +122,12 @@ void main(){
   vec3 dn = vec3(h(k+j*3.3), h(k*1.7+j), h(k*2.3-j*.7)) - .5;
   P += dust * dn * (.04 + .5*sp + .35*uOnset) ;
   float a = .35*sin(uTime*.05); P.xz = mat2(cos(a), sin(a), -sin(a), cos(a)) * P.xz;   // slow sway, max 20 deg: low notes stay on the left
-  float zc = 2.7 - P.z;
+  P.xz = mat2(cos(uYaw), sin(uYaw), -sin(uYaw), cos(uYaw)) * P.xz;          // viewer orbit around the vertical axis
+  P.yz = mat2(cos(uPitch), sin(uPitch), -sin(uPitch), cos(uPitch)) * P.yz;  // viewer orbit up / down
+  float zc = max(uDist - P.z, .25);                                         // ponytail: points behind the eye are clamped, not clipped
   vec2 sc = P.xy / zc * 1.55; sc.y *= min(uAspect, 2.) / 1.6;   // fill the width on wide screens
   gl_Position = vec4(sc, 0., 1.);
+  if (uDist - P.z < .25) gl_Position = vec4(9., 9., 0., 1.);               // behind or at the eye: off screen
   gl_PointSize = (dust > .5 ? 1. + 2.*h(k*9.1+j) : 1.) * uDpr;
   float ends = smoothstep(0., .08, s) * smoothstep(1., .82, s);
   vA = .2 * (.03 + .55*sp*sp + .12*uRms) * ends / (1. + age*.06) * (lead ? 16. : 1.) * (dust > .5 ? .5 : 1.) * (2.4/zc);
@@ -441,6 +446,8 @@ function frame(){
   gl.uniform1f(u.uHead, head); gl.uniform1f(u.uTime, time); gl.uniform1i(u.uM, PTS);
   gl.uniform1f(u.uRms, F.rms); gl.uniform1f(u.uBass, F.bass); gl.uniform1f(u.uCent, F.cent);
   gl.uniform1f(u.uFlat, F.flat); gl.uniform1f(u.uOnset, F.onset);
+  for (const k in cam) camNow[k] += (cam[k] - camNow[k]) * .15;   // ease toward the dragged view
+  gl.uniform1f(u.uYaw, camNow.yaw); gl.uniform1f(u.uPitch, camNow.pitch); gl.uniform1f(u.uDist, camNow.dist);
   gl.uniform1f(u.uAspect, W/H); gl.uniform1f(u.uDpr, dpr);
   morph = Math.min(1, (time - morphT0)/3.5);
   if (autoForm && an && (time - morphT0 > 24 || (F.onset > .8 && F.rms > .1 && time - morphT0 > 10))) setForm(null, time);
@@ -459,6 +466,22 @@ function frame(){
 }
 requestAnimationFrame(frame);
 
+// ---------- camera: drag to orbit, wheel / + - to zoom, double-click or O to reset ----------
+// The default view keeps low notes on the left (rubric test 5). An orbit is the viewer's choice; O brings the reference view back.
+const CAM0 = {yaw: 0, pitch: 0, dist: 2.7}, cam = {...CAM0}, camNow = {...CAM0};
+const zoom = f => { cam.dist = Math.min(8, Math.max(1.2, cam.dist * f)); };
+let drag = null;
+cv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointerup', () => drag = null);
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  cam.yaw += (e.clientX - drag[0]) * .008;
+  cam.pitch = Math.min(1.5, Math.max(-1.5, cam.pitch + (e.clientY - drag[1]) * .008));
+  drag = [e.clientX, e.clientY];
+});
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * .001)); }, {passive: false});
+cv.addEventListener('dblclick', () => Object.assign(cam, CAM0));
+
 // ---------- keys / UI ----------
 const ui = document.getElementById('ui'); let uiTimer;
 addEventListener('mousemove', () => { ui.classList.remove('hide'); clearTimeout(uiTimer); uiTimer = setTimeout(() => ui.classList.add('hide'), 3000); });
@@ -469,6 +492,9 @@ addEventListener('keydown', e => {
   if (k === 'm') toggleMute();
   if (k === 'r') toggleRec();
   if (k === 'd') $('meters').classList.toggle('hide');
+  if (k === 'o') Object.assign(cam, CAM0);
+  if (k === '+' || k === '=') zoom(.9);
+  if (k === '-') zoom(1.1);
   if (k === 't') { tint = (tint + 1) % (TINTS.length + 1); tintEl.textContent = TINT_NAMES[tint]; }
   const tnow = (performance.now() - t0)/1000;
   if (k === 'n') setForm(null, tnow);

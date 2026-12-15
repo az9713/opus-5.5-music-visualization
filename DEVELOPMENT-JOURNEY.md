@@ -402,3 +402,15 @@ Writing the derivations found these facts, each now stated in the page:
 **Verification.** Local server, Chrome, a real click on "▶ play demo" with the filter-sweep demo. Every 2 s for 26 s: volume 0.36–0.41 (almost constant), centroid 0.296–0.716, tint from (1.00, 0.45, 0.15) to (0.85, 0.79, 0.79), equal to `autoTint` and to equation (16). Screenshots: `journey/colour-dark.jpg` (C = 0.31, ember) and `journey/colour-bright.jpg` (C = 0.72, pale ash). Pressing `T` 7 times gave bone, ember, ash, rust, phosphor, brightness (auto), bone. Console: only the known `favicon.ico` 404.
 
 **Not done.** The numbers in the earlier tables of §4 were not re-measured; the colour change does not affect them. The open faults of the handoff (trail length depends on the screen rate, and others) are unchanged.
+
+## 15. An interactive camera: orbit and zoom
+
+**Brief (verbatim):** "also, can you make the visualizer interactive ? for example, users can orbit, zoom in/out, rotate and view the husk from all angles ?"
+
+**Built.** In `husk-visualizer.html`, the vertex shader takes 3 new uniforms, `uYaw`, `uPitch`, `uDist`. After the sway, each point is rotated by the yaw about the vertical axis, then by the pitch about the horizontal axis, and projected from distance `uDist` (was the constant 2.7). Controls on the canvas: drag (mouse or one finger) orbits, the wheel or `+` / `−` zooms (distance 1.2–8), double-click or `O` resets. The pitch is limited to ±1.5 rad so the view cannot flip over. The JS eases the drawn view toward the target by 15% per frame, so a drag moves smoothly. A point at less than 0.25 in front of the eye is not drawn.
+
+**Effect on the rubric.** Test 5 (a stable frame of reference) holds for the default view. In the math page (§5.2), the proof of Proposition 7 extends to the camera: pitch never changes the horizontal order, and yaw adds to the sway, so the order "left = low" is guaranteed while the yaw stays within arctan(2.5/2.33) − 0.35 = 0.47 rad (27°). A larger orbit is the viewer's own choice; `O` brings back the reference view. Theorem 1 lists yaw, pitch and distance as viewer settings. The yaw symbol is η, because φ already means raw flatness.
+
+**Not built.** Roll (rotation about the viewing axis), two-finger pinch zoom on touch screens, and a saved view between visits. The smoke trails are screen-space feedback, so during a fast orbit they smear sideways; this was kept because it matches the style.
+
+**Verification.** Chrome, techno pulse playing (real click). Synthetic pointer drag of 200 × 60 px plus one wheel step gave yaw 1.60 rad, pitch 0.48 rad, distance 3.64, and the eased view reached them within 1.5 s. `journey/orbit-side.jpg` shows the ribbon from the side (yaw 92°). Twenty `+` presses stopped at distance 1.2; `O` and double-click both returned (0, 0, 2.7). `journey/orbit-close.jpg` shows the galaxy form at distance 1.2 with no artefacts. Math page checks: `checktex` 0, `checklt` 0, `check_links` 0 broken, `check_proofs` 0 unproved, `verify_dom` 0 MathJax errors, `check_prose` 0.

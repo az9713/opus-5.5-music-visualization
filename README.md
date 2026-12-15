@@ -19,7 +19,7 @@ The math page (rendered with MathJax) derives every step from the audio samples 
 - **Frequency axis.** A tone of frequency *f* lands at band *b*(*f*) = 128 · ln(*f*/30) / ln(16000/30), so each octave is 14.1 bands and "left = low" is a log-frequency scale. A4 (440 Hz) sits at *s* = 0.428 along each fibre.
 - **The five measures,** with their exact formulas: volume (RMS), bass (mean of bands 0–31), brightness (log spectral centroid), noisiness (spectral flatness; white noise gives √2 · e<sup>−γ/2</sup> / √(π/2) ≈ 0.846 before scaling), and onsets (spectral flux against an adaptive threshold).
 - **Time constants** of every smoother, τ = −Δ*t* / ln(1 − α): from 21 ms (a band's attack) to 200 ms (brightness).
-- **Geometry:** the ribbon equation, the twist angle θ = 2π*s*(0.5 + 1.3*C*) + 0.35*t* + 2.5*B*, and a proof that the frequency axis never reverses under the sway.
+- **Geometry:** the ribbon equation, the viewer camera (orbit and zoom; the frequency order is guaranteed for orbits up to 27°), the twist angle θ = 2π*s*(0.5 + 1.3*C*) + 0.35*t* + 2.5*B*, and a proof that the frequency axis never reverses under the sway.
 - **Light:** additive points, trail gain 1/(1 − *d*) = 5, tone map, dust probability.
 - **Colour (new):** by default, brightness *C* sets the tint on a straight line from ember E = (1, 0.45, 0.15) to ash A = (0.80, 0.90, 1.00): *u* = clamp((*C* − 0.30)/0.55, 0, 1), τ = E + *u*(A − E). A proof shows that a brighter sound never gives a darker tint (luminance rises by a factor of 2.27, CIELAB *L*\* from 64.6 to 90.0), and that the colour can be read back as brightness. The page cites the listening studies behind the choice and says which part of it is a design choice.
 - **A decomposition theorem:** the picture is a fixed function of the last 0.68 s of measured sound, the clock, and a fixed hash layout. There is no randomness and no per-track tuning.
@@ -31,7 +31,7 @@ The browser and the offline port (`tools/husk_features.py`) agree to within 0.01
 
 | Page | What it is |
 |---|---|
-| [**HUSK visualizer**](https://az9713.github.io/opus-5.5-music-visualization/husk-visualizer.html) | The visualizer. Pick a demo piece, open an audio file, or use the mic. Press D for the data panel and R to record a video. To see the colour mapping, play "dark → bright filter sweep": the tint moves from ember to ash and back. Press T to choose a fixed tint. |
+| [**HUSK visualizer**](https://az9713.github.io/opus-5.5-music-visualization/husk-visualizer.html) | The visualizer. Pick a demo piece, open an audio file, or use the mic. Press D for the data panel and R to record a video. To see the colour mapping, play "dark → bright filter sweep": the tint moves from ember to ash and back. Press T to choose a fixed tint. Drag to orbit, scroll to zoom, double-click to reset. |
 | [**The mathematics**](https://az9713.github.io/opus-5.5-music-visualization/husk-math.html) | Derivations, proofs and measured checks of the whole sound-to-picture map. |
 | [**Genre atlas**](https://az9713.github.io/opus-5.5-music-visualization/genre-atlas.html) | 26 genres, 52 tracks: what each genre does to the picture, and whether a genre is recognisable. |
 | [**A composer's "second pair of ears"**](https://az9713.github.io/opus-5.5-music-visualization/astra-musician-second-ears-jerry-ai.html) | A summary of both sources, with each claim checked against OpenAI's documentation and independent tests |
@@ -112,6 +112,7 @@ Each of the five single-measure demo pieces changes only one measure, so you can
 | ● rec (R) | Press once to start. Press again to save `husk-<time>.mp4` (WebM where the browser cannot record MP4). The video has the picture without the controls, plus the sound. |
 | D | Data panel: the live spectrum and the five measures |
 | 1–5 · N · A | Pick a shape (ribbon, vortex, bloom, galaxy, knot) · next shape · auto-morph on/off |
+| Drag · wheel (or + / −) · double-click (or O) | Orbit the camera around the husk · zoom in and out · reset to the default front view. Touch: one-finger drag orbits. The default view keeps low notes on the left; an orbit of more than 27° to either side can show them elsewhere. |
 | T · F · H | Colour · fullscreen · hide the controls. The default colour follows brightness. T steps through 5 fixed tints (bone, ember, ash, rust, phosphor) and back to the default. A fixed tint carries no sound data. |
 
 To convert a WebM recording to MP4:
