@@ -126,3 +126,10 @@ ffmpeg -i husk.webm -c:v libx264 -crf 23 -c:a aac -movflags +faststart husk.mp4
 - **Loud tracks:** the volume measure reaches its maximum (1.00) at about −10 dBFS RMS. With loud mastered music, width and brightness then stop following loudness.
 - **Clipping:** recordings can clip on loud kicks, because there is no limiter yet.
 - **Mono:** the analysis sums the channels to mono, so stereo width does not show.
+- **Trail brightness depends on the screen refresh rate.** Trail length does not: the half-life is 52 ms at every rate (measured 51.77 ms at 144 Hz). But each frame adds its points again, so the trails are 5 times one frame's light at 60 Hz and 11.3 times at 144 Hz. The tone map limits the visible difference. Scaling each frame's light by the frame length would equalise it, but would dim each single frame on a fast screen, so no fix is chosen.
+- **No loudness model:** volume is plain RMS, which weights all frequencies equally. A bass-heavy track reads louder than it sounds. A LUFS-style weighting filter would correct this.
+- **Coarse low end:** the 32 bass bands share 11 FFT bins.
+- **Design choices, not measured correspondences:** bass → twist angle, and the warm-to-cool hue of the tint. The twist rate (1.384 turns) is fixed and carries no sound data; it could be given a measure later.
+- **Not checked:** figure 4 of the math page was not inspected by eye, and the math page was not tested on a phone.
+
+The full list, with the formulas, is in [§10 of the math page](https://az9713.github.io/opus-5.5-music-visualization/husk-math.html#limits).
