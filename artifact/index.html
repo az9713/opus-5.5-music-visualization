@@ -22,12 +22,19 @@
   .row{margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   select,input[type=range]{accent-color:#fb923c;background:#0f172a;color:#e2e8f0;border:1px solid #334155;font:inherit;padding:4px}
   #seek{width:260px} #time{min-width:90px}
-  #watch{color:#fb923c;margin-top:4px;max-width:720px}
-  #note{color:#94a3b8;margin-top:6px;max-width:720px} #note a{color:#2dd4bf}
+  #watch{color:#fb923c;margin-top:4px;max-width:560px}
+  #cta{position:fixed;right:20px;top:18px;width:330px;max-height:calc(100vh - 36px);overflow:auto;background:#0f172aee;border:1px solid #334155;padding:16px 18px;color:#94a3b8;font:13px/1.55 system-ui,sans-serif}
+  #cta h2{margin:0 0 6px;font-size:20px;color:#f8fafc;font-weight:600}
+  #cta p,#cta ol{margin:0 0 10px} #cta ol{padding-left:18px} #cta li{margin-bottom:6px} #cta b{color:#e2e8f0}
+  #cta a{color:#2dd4bf} #cta .small{font-size:11.5px;color:#64748b}
+  #ctaX{position:absolute;right:6px;top:6px;margin:0;border:0;background:none;font-size:18px;padding:2px 8px}
+  .idea{display:block;width:100%;text-align:left;margin:0 0 6px;padding:8px 10px;font:12.5px/1.4 system-ui,sans-serif;border-color:#334155}
+  .idea.ok{border-color:#2dd4bf;color:#2dd4bf}
+  #ctaBtn{border-color:#fb923c;color:#fb923c}
   @media(max-width:600px),(pointer:coarse){.keys{display:none}}
-  @media(max-width:600px){#ui{left:10px;right:10px;bottom:10px} #seek{width:140px} #meters{left:10px;right:10px;width:auto;top:10px}}
+  @media(max-width:600px){#ui{left:10px;right:10px;bottom:10px} #seek{width:140px} #meters,#cta{left:10px;right:10px;width:auto;top:10px}}
   #meters{position:fixed;right:20px;top:18px;width:330px;background:#0f172acc;border:1px solid #1e293b;padding:10px 12px;color:#94a3b8;transition:opacity .6s}
-  #meters.hide{opacity:0}
+  #meters.hide,#cta.hide{display:none}
   #meters b{color:#e2e8f0;font-weight:400}
   .m{margin:5px 0} .bar{height:4px;background:#1e293b;margin-top:2px} .bar i{display:block;height:100%;background:#2dd4bf;width:0}
   #spec{width:100%;height:44px;display:block;margin-top:2px;background:#020617}
@@ -37,16 +44,24 @@
 <canvas id="c"></canvas>
 <div id="ui">
   <h1>HUSK</h1>
-  <div class="row"><select id="demoSel"></select><button id="demo">▶ play</button><label class="btn">open your own track<input id="file" type="file" accept="audio/*,video/*" hidden></label></div>
+  <div class="row"><select id="demoSel"></select><button id="demo">▶ play</button><label class="btn">open your own track<input id="file" type="file" accept="audio/*,video/*" hidden></label><button id="dataBtn">data</button><button id="ctaBtn">make it yours</button></div>
   <div class="row"><button id="play">pause</button><input id="seek" type="range" min="0" max="1" step="any" value="0" disabled><span id="time">–</span>
     vol <input id="vol" type="range" min="0" max="1.5" step="0.01" value="1"><button id="mute">mute</button></div>
-  <div id="hint"><span class="keys">space pause · M mute · N next shape · 1-5 pick shape · A auto-morph · T colour · drag orbit · wheel zoom · O reset view · D data panel · F fullscreen · H hide<br></span>shape: <span id="shape">ribbon (auto)</span> · colour: <span id="tintName">brightness (auto)</span> · <span id="now">no input</span></div>
+  <div id="hint">shape: <span id="shape">ribbon (auto)</span> · colour: <span id="tintName">brightness (auto)</span> · <span id="now">no input</span></div>
   <div id="watch"></div>
-  <div id="note">These recordings are public domain and free to copy. The genre collection on the full site is for listening only.
-    Recordings: <a href="https://musopen.org/">Musopen</a> via Wikimedia Commons (<a href="https://commons.wikimedia.org/wiki/File:Grieg_-_Peer_Gynt_Suite_No._1,_Op._46_-_IV._In_the_Hall_of_the_Mountain_King_(Musopen_Symphony).flac">Grieg</a>, <a href="https://commons.wikimedia.org/wiki/File:Offenbach_-_Orpheus_in_the_Underworld_-_Overture,_Can_Can_section.ogg">Offenbach</a>, <a href="https://commons.wikimedia.org/wiki/File:Chopin_Nocturne_No._2_in_E_Flat_Major,_Op._9.ogg">Chopin, Peter Johnston</a>, <a href="https://commons.wikimedia.org/wiki/File:J._S._Bach_-_Italian_Concerto,_BWV._971_-_3._Presto.ogg">Bach, Radek Materka</a>, <a href="https://commons.wikimedia.org/wiki/File:Mendelssohn_-_Hebrides_Overture,_Op._26_(Musopen_Symphony).flac">Mendelssohn</a>).<br>
-    <a href="https://az9713.github.io/opus-5.5-music-visualization/husk-visualizer.html">Hear the 52-genre collection on the full site</a> · <a href="https://az9713.github.io/opus-5.5-music-visualization/husk-math.html">the math behind the picture</a></div>
 </div>
-<div id="meters"><b>what the picture is listening to</b>
+<div id="cta"><button id="ctaX" aria-label="close">×</button>
+  <h2>Make it your own</h2>
+  <p>This visualizer and its 5 recordings are free to copy. Take a copy, then let Claude reshape it.</p>
+  <ol><li>Get your copy: <b>Make your own</b> in Explore, or the <b>···</b> menu at the top of this page.</li>
+    <li>In your copy, press <b>Chat</b> and ask for a change. Tap an idea to copy it:</li></ol>
+  <div id="ideas"></div>
+  <p class="small">These recordings are public domain and free to copy. The genre collection on the full site is for listening only.
+    Recordings: <a href="https://musopen.org/">Musopen</a> via Wikimedia Commons (<a href="https://commons.wikimedia.org/wiki/File:Grieg_-_Peer_Gynt_Suite_No._1,_Op._46_-_IV._In_the_Hall_of_the_Mountain_King_(Musopen_Symphony).flac">Grieg</a>, <a href="https://commons.wikimedia.org/wiki/File:Offenbach_-_Orpheus_in_the_Underworld_-_Overture,_Can_Can_section.ogg">Offenbach</a>, <a href="https://commons.wikimedia.org/wiki/File:Chopin_Nocturne_No._2_in_E_Flat_Major,_Op._9.ogg">Chopin, Peter Johnston</a>, <a href="https://commons.wikimedia.org/wiki/File:J._S._Bach_-_Italian_Concerto,_BWV._971_-_3._Presto.ogg">Bach, Radek Materka</a>, <a href="https://commons.wikimedia.org/wiki/File:Mendelssohn_-_Hebrides_Overture,_Op._26_(Musopen_Symphony).flac">Mendelssohn</a>).<br>
+    <a href="https://az9713.github.io/opus-5.5-music-visualization/husk-visualizer.html">Hear the 52-genre collection on the full site</a> · <a href="https://az9713.github.io/opus-5.5-music-visualization/husk-math.html">the math behind the picture</a></p>
+  <p class="small keys">Keys: space pause · M mute · N next shape · 1-5 pick shape · A auto-morph · T colour · drag orbit · wheel zoom · O reset view · D data panel · F fullscreen · H hide</p>
+</div>
+<div id="meters" class="hide"><b>what the picture is listening to</b>
   <div class="m">frequency, 128 log bands 30 Hz–16 kHz → position along each fibre (left = low)<canvas id="spec" width="256" height="44"></canvas></div>
   <div id="mrows"></div></div>
 <audio id="aud" crossorigin="anonymous"></audio>
@@ -280,7 +295,19 @@ $('demo').onclick = () => {
   aud.src = x.url; aud.loop = true; aud.play(); $('seek').disabled = false; now.textContent = 'music: ' + x.name;
   $('watch').textContent = 'watch → ' + x.watch;
 };
-if (innerWidth < 900) $('meters').classList.add('hide');   // data panel closed on narrow screens; D opens it
+// right-hand card: "make it yours" (open at load on wide screens) or the data panel; one at a time
+const IDEAS = [
+  'Add a sixth shape: a slowly turning spiral galaxy made of the same fibres.',
+  'Give me three colour themes to pick from: aurora, neon city and ink on paper.',
+  'Make the bass shake the camera gently, and show the beat as a pulse ring.',
+  'Add a title card that fades in with the track name when a song starts.',
+];
+$('ideas').innerHTML = IDEAS.map((t, i) => `<button class="idea" data-i="${i}">${t}</button>`).join('');
+$('ideas').onclick = e => { const b = e.target.closest('.idea'); if (!b) return;
+  navigator.clipboard.writeText(IDEAS[b.dataset.i]).then(() => { b.classList.add('ok'); b.textContent = 'copied: paste it into Chat'; setTimeout(() => { b.classList.remove('ok'); b.textContent = IDEAS[b.dataset.i]; }, 1800); }, () => {}); };
+function showRight(id){ for (const x of ['cta', 'meters']) $(x).classList.toggle('hide', x !== id || !$(x).classList.contains('hide')); }
+$('ctaBtn').onclick = () => showRight('cta'); $('ctaX').onclick = () => $('cta').classList.add('hide'); $('dataBtn').onclick = () => showRight('meters');
+if (innerWidth < 900) $('cta').classList.add('hide');
 
 // ---------- data panel: the measured numbers, each with the visual it drives ----------
 const METERS = [
@@ -418,7 +445,7 @@ addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT') return;
   if (k === ' ') { e.preventDefault(); document.activeElement.blur(); togglePause(); }
   if (k === 'm') toggleMute();
-  if (k === 'd') $('meters').classList.toggle('hide');
+  if (k === 'd') showRight('meters');
   if (k === 'o') Object.assign(cam, CAM0);
   if (k === '+' || k === '=') zoom(.9);
   if (k === '-') zoom(1.1);
