@@ -14,13 +14,13 @@ A live, in-browser music visualizer in the grainy, monochrome "husk" style that 
 
 **Live page: [husk-math.html](https://az9713.github.io/opus-5.5-music-visualization/husk-math.html)**
 
-The math page derives every step from the audio samples to the pixels, and checks each formula against a measurement:
+The math page (rendered with MathJax) derives every step from the audio samples to the pixels, and checks each formula against a measurement:
 
-- **Frequency axis.** A tone of frequency $f$ lands at band $b(f) = 128\,\ln(f/30)/\ln(16000/30)$, so each octave is 14.1 bands and "left = low" is a log-frequency scale. A4 (440 Hz) sits at $s = 0.428$ along each fibre.
-- **The five measures,** with their exact formulas: volume (RMS), bass (mean of bands 0–31), brightness (log spectral centroid), noisiness (spectral flatness; white noise gives $\sqrt2 e^{-\gamma/2}/\sqrt{\pi/2} \approx 0.846$ before scaling), and onsets (spectral flux against an adaptive threshold).
-- **Time constants** of every smoother, $\tau = -\Delta t/\ln(1-\alpha)$: from 21 ms (a band's attack) to 200 ms (brightness).
-- **Geometry:** the ribbon equation, the twist angle $\theta = 2\pi s(0.5 + 1.3C) + 0.35t + 2.5B$, and a proof that the frequency axis never reverses under the sway.
-- **Light:** additive points, trail gain $1/(1-d) = 5$, tone map, dust probability.
+- **Frequency axis.** A tone of frequency *f* lands at band *b*(*f*) = 128 · ln(*f*/30) / ln(16000/30), so each octave is 14.1 bands and "left = low" is a log-frequency scale. A4 (440 Hz) sits at *s* = 0.428 along each fibre.
+- **The five measures,** with their exact formulas: volume (RMS), bass (mean of bands 0–31), brightness (log spectral centroid), noisiness (spectral flatness; white noise gives √2 · e<sup>−γ/2</sup> / √(π/2) ≈ 0.846 before scaling), and onsets (spectral flux against an adaptive threshold).
+- **Time constants** of every smoother, τ = −Δ*t* / ln(1 − α): from 21 ms (a band's attack) to 200 ms (brightness).
+- **Geometry:** the ribbon equation, the twist angle θ = 2π*s*(0.5 + 1.3*C*) + 0.35*t* + 2.5*B*, and a proof that the frequency axis never reverses under the sway.
+- **Light:** additive points, trail gain 1/(1 − *d*) = 5, tone map, dust probability.
 - **A decomposition theorem:** the picture is a fixed function of the last 0.68 s of measured sound, the clock, and a fixed hash layout. There is no randomness and no per-track tuning.
 - **Statistics of the genre atlas,** and a list of known faults (for example, trail length still depends on the screen refresh rate).
 
