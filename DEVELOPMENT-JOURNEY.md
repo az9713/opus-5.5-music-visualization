@@ -5,6 +5,7 @@
 **Brief (turn 2):** "I would like to create some husk visualization of music. can we create something like those in the X post or even more stunning ?"
 **Brief (this doc):** "document how you came up with the husk patterns (what is husk ?) How do you map the husk patterns to the music ? what are the rubric to decide the mapping ? can you come up with a few more demo music and the corresponding husk visualization ? the goal is to demystify how music can be systematically visualized (i hope so and your pattern is not random). also add some audio controls to allow user control volume etc. also how can users record both the husk and the sound as a video"
 **Images:** `journey/` (every screenshot named below is there)
+**Later parts:** §10 publication to GitHub, §11 ElevenLabs music and the 26-genre atlas.
 
 ---
 
@@ -33,7 +34,7 @@ The user then asked for the same kind of visualizer, "or even more stunning". La
 
 ## 2. Setup — what existed at minute zero
 
-- **Folder contents.** `README.txt` (107 bytes, 2 URLs) and the 2.4 MB summary page. The folder is not a git repo, so this doc is not committed.
+- **Folder contents.** `README.txt` (107 bytes, 2 URLs) and the 2.4 MB summary page. The folder was not a git repo at the start. It became one in §10.
 - **YouTube.** `yt-dlp` fetched the English auto-captions (`en-orig`) of the auto-dub. The Chinese track failed with `ERROR: Unable to download video subtitles for 'zh-Hans': HTTP Error 429: Too Many Requests`.
 - **X.** The Exa fetch of the X post returned `SOURCE_NOT_AVAILABLE`. I never read Wall's post directly. Everything I know about it comes from the summary page, which an earlier session built.
 - **Reused.** The summary page carries base64 frames of the video. Four of them, at 5:49, 6:13, 6:25 and 6:33, show Wall's husk clips. These four frames were the only visual reference in the whole session (`journey/ref-heavens-dust-3-at-5m49.jpg`, `journey/ref-silent-video-at-6m13.jpg`).
@@ -166,7 +167,7 @@ Images: `form-vortex.jpg`, `form-bloom.jpg`, `form-galaxy.jpg`, `form-knot.jpg`,
 | First concept | a "Joy Division" ridge field of horizontal lines | Dropped before code: the reference frame shows a fibre bundle, not ridges. Ridges would have been stripes from day one. |
 | Where to ship | a local HTML file | The Design artifact type the `guide` tool offered is a static canvas. The advisor said a live audio page does not fit it. An artifact sandbox may also block mic or file input. |
 | Trails | a feedback buffer (previous frame × decay, slight zoom and drift) | per-particle history: more memory, same look |
-| Sound with no file | synthesized demos | bundled audio files: extra files, licensing |
+| Sound with no file | synthesized demos | bundled audio files: extra files, licensing. Reversed in §11: the user asked for real music. |
 | Volume knob | a `GainNode` after the analyser tap | `audio.volume`: it would also shrink the picture, which would break rubric test 4 |
 | Recording | `MediaRecorder` on `canvas.captureStream(60)` plus a `MediaStreamDestination` audio tap | screen capture: it records the UI too, and the user needs a separate tool |
 | Video container | MP4 (H.264 + AAC) when `MediaRecorder.isTypeSupported` says yes, else WebM (VP9 + Opus) | WebM only: Chrome supports MP4 recording, and MP4 plays everywhere |
@@ -230,7 +231,7 @@ Each is listed in §8 with what it would take.
 - **Volume and mute** were not checked by ear. They act only on the `master` gain after the analyser tap. The demo measurements, which go through the same graph, prove the picture does not depend on the knob only indirectly.
 - **Recording with the mic** as input, and recording in a browser other than Chrome.
 - **Long recordings.** Memory use over minutes was not measured. `MediaRecorder` collects 1 s chunks in RAM.
-- **Real music.** Every test used synthetic sound. See the RMS caveat below.
+- **Real music.** Every test in this section used synthetic sound. §11 adds 57 generated music tracks.
 
 ## 9. Where things stand
 
@@ -260,3 +261,83 @@ Each is listed in §8 with what it would take.
 6. **Twist ↔ bass and twist rate ↔ brightness** are design choices, not established correspondences (§4.3).
 
 **Knowledge captured:** this doc, the `journey/` images, and the code comments. No memory file was written: the facts here are about this project, and this doc holds them.
+
+## 10. Publication to GitHub
+
+**Brief:** "commit and push to github.com/az9713/gpt-6.3-astra-music-visualization. mention both sources. make all htmls github pages and render them as live web page in README.md. insert the compressed video in README.md and play it on click."
+
+1. `gh repo view` returned "Could not resolve to a Repository": the repo did not exist. I asked 2 questions. The user chose **Public** visibility and **Whole branch** for Pages.
+2. I wrote `README.md`. It names both sources with links and a no-affiliation note, and links each HTML page by its Pages URL.
+3. **Video "play on click".** GitHub does not play a repo video file inside a README. I made `journey/video-thumbnail.jpg` (1280×566, orange play button, PIL) and linked it to the Pages URL of `husk_demo_github.mp4`. A click opens the video in the browser.
+4. `.gitignore` excludes `husk_demo.mp4` (79.5 MB original).
+5. Pages: `gh api -X POST repos/az9713/gpt-6.3-astra-music-visualization/pages -f "source[branch]=main" -f "source[path]=/"`.
+
+**Mid-turn: "scrub all personal info except email".** A search found the user's first name 6 times in this doc. I replaced it with "the user". No EXIF data in the JPGs, only encoder tags in the MP4s. I amended the commit and pushed with `--force-with-lease`. The new commit was `2b27994`; `git log -p --all | grep -ci` for the name returned 0. **Caveat:** GitHub can still serve the orphaned first commit `bb567f0` by its exact ID until GitHub garbage-collects it. The email stays as the commit author, as the user asked.
+
+**Verified:** the Pages build reached `built`. `/`, `husk-visualizer.html`, the summary page, `husk_demo_github.mp4` (`video/mp4`, 13,938,460 bytes) and the thumbnail returned HTTP 200. On the live page, a real click on "▶ play demo" gave AudioContext `running` and RMS 1.00. A script click gave RMS 0.00: Chrome starts sound only after a real user gesture. The one console error is a 404 for `favicon.ico`.
+
+## 11. Real music: ElevenLabs tracks and the genre atlas
+
+**Briefs, in order (verbatim):**
+
+1. "but now i noticed that the demo is more about sound than music. can you use ElevenLabs (see  ./.env for API KEY) to create some music and its husk visualization ?"
+2. Mid-turn: "can you create some music of different genre: classical, 70s pops, jazz, christmas instrumental etc etc. the goal is to surface if any patterns common for a genre."
+3. Mid-turn: "think of at least 20 genres"
+4. Mid-turn: "like disco, 70s folk songs like John Denvers, etc etc"
+
+**How I read it.** The 6 demos are test signals: each one isolates one measure. The user wanted music, and then a test of whether a genre has a visual signature. So the answer had to be a number, not a gallery of screenshots.
+
+### 11.1 Generating the music
+
+- **Key safety first.** `.env` holds `elevenlabs_API_KEY`. `git check-ignore` said `NOT IGNORED`, so the next `git add -A` would have published the key. I added `.env` to `.gitignore` before any other step. The scripts read the key from the file and never print it.
+- **API.** ElevenLabs Python SDK 2.36.0, `client.music.compose(prompt=..., music_length_ms=45000, model_id='music_v2', output_format='mp3_44100_128')`. Each call took 4–6 s (one took 17 s). Each file is 720,605 bytes, 45.035 s.
+- **5 showcase tracks** (`music/`), each written to stress one measure: ambient swell (volume), techno pulse 128 bpm (onsets, bass), piano wander (pitch), industrial dust (noisiness), dark to dawn (brightness). Spectrograms (ffmpeg `showspectrumpic`) confirmed each prompt was followed: the techno track has a regular kick grid, the piano has separate note columns.
+- **Genres** (`music/genres/`, 2 tracks per genre, 52 tracks, 37 MB). 8 genres first, then 16 more after "think of at least 20", then disco and 70s folk after the last message: 26 in total. The 2 prompts per genre describe 2 different sub-styles (for example boom-bap and trap for hip hop), so the twins are not near-copies.
+- **No artist names.** ElevenLabs refuses prompts that name artists. "70s folk like John Denver" became a description: "warm strummed 12-string acoustic guitar ... mountain and open-road feeling, sunny and sincere" and "fingerpicked acoustic guitar, harmonica melody".
+- **Loudness.** Raw mean volume ran from −11.4 dB (techno) to −27.5 dB (piano). With no normalisation, a loud master gets a wide, bright bundle only because it is loud. All tracks were passed through `ffmpeg loudnorm I=-18:TP=-1.5:LRA=11`. Prompts and the post-processing are in `music/tracks.json` and `music/genres/tracks.json`.
+- **Menu.** The visualizer menu now has 3 groups: 5 music tracks, 52 genre tracks (read at load from `music/genres/tracks.json`), 6 test sounds. Music tracks loop; opened files do not.
+- **Cost.** 57 generations × 45 s = 42.75 min of music. I did not check the remaining ElevenLabs credit.
+
+### 11.2 Measuring 57 tracks — the offline port
+
+Measuring in the browser costs real time: 45 s per track, and `evaluate_script` gives up after 120 s ("moved to the background", and once `Runtime.callFunctionOn timed out`). The workaround was to start the loop inside the page, store results in `window.RES`, and poll. That is ~40 min for 52 tracks.
+
+So I wrote `tools/husk_features.py`: a numpy port of `analyse()`. It uses a Blackman window (the AnalyserNode window), smoothing 0.5, the same 128 bands, the same onset rule, 60 frames per second. It does 5 tracks in 26 s.
+
+The port exposed 2 faults, one in the port and one in the page:
+
+1. **Downmix (port).** ffmpeg `-ac 1` gave RMS 1.414× higher than `(L+R)/2` (ratio 1.4142135). Web Audio downmixes as `0.5·(L+R)`. Fix: decode stereo, average in numpy.
+2. **Frame-rate dependence (page).** The page ran `analyse()` once per screen frame. Smoothing and the onset rule are per step, so on this 144 Hz screen the numbers differed from a 60 Hz screen. The first browser run counted 180 onsets in 45 s on the techno track (240/min) for a 128 bpm kick. Fix: an accumulator in `frame()` runs `analyse()` at a fixed 60 Hz. This changes the page for every user, so it is the most important code change of §11.
+
+After both fixes: techno 128 onsets/min in Chrome against 129.2 offline; piano 48 against 48.0; every 5th/50th/95th percentile within 0.01. *Rule: a port that disagrees with the original can be finding a bug in the original.*
+
+**Near-miss.** The first README table mixed browser numbers from runs before and after the 60 Hz fix and before and after loudness normalisation. I replaced all of them with port numbers from one run (`music/features.json`).
+
+### 11.3 The genre test and what it found
+
+`tools/genre_atlas.py` builds `genre-atlas.html` from `music/genres/features.json`.
+
+- **Vector per track:** median volume, volume range (95th − 5th percentile), median bass, brightness, noisiness, onsets per minute, plus the mean spectrum in 16 bins. Each column z-scored; the 16 spectrum columns scaled by √(6/16) so the spectrum weighs the same in total as the 6 measures.
+- **Test:** for each track, is its nearest neighbour (Euclidean) the other track of its genre? Chance is 1 in 51 (2%).
+- **Result: 8 of 52 (15%).** Median rank of the twin: 13 of 51. Both tracks matched for drum and bass, dubstep and Indian classical; one track matched for disco and lo-fi.
+- **Separation ratio** (variance of genre means ÷ mean variance inside a genre): brightness 3.25, onsets/min 3.22, noisiness 2.80, bass 2.29, volume range 1.64, volume 1.07.
+- **Patterns** (genre means): onsets/min from 7 (ambient), 39 (Indian classical), 51 (film score) up to 234 (punk), 230 (funk), 222 (afrobeat). Noisiness 0.05 for ambient up to 0.99 for drum and bass and dubstep. Bass 0.12 for Indian classical up to 0.61 for dubstep. Volume range 0.19 for metal and 0.22 for punk (constant bundle width) against 0.56 for reggae and film score. 70s folk reads noisiness 0.74: dense steel strings look like noise to spectral flatness.
+- **Conclusion on the page:** the picture shows a family (calm acoustic, dense dance, distorted heavy), not a named genre. Nearest neighbours cross into related genres: disco ↔ 70s disco-pop, metal ↔ punk, funk ↔ afrobeat, folk ↔ Christmas.
+
+**Near-miss.** My first draft of the patterns said "brightness is the weakest guide to genre". The script had just printed brightness as the *best* separator (3.25). Both are true in a sense (consistent inside a genre, but genres only span 0.60–0.79), and the bullet now says so. *Rule: read the numbers the script printed before writing prose about them.*
+
+**Caveats (also on the page):** 2 tracks per genre; one author wrote both prompts, so twins share a description; AI-generated audio, not recordings; loudness normalisation removes the real level differences between genres.
+
+### 11.4 Problems in this part
+
+1. `SyntaxError` in the generator: a string splice left `],,` after the reggae entry. Fixed with `sed`.
+2. `evaluate_script` and `take_screenshot` timeouts. `Page.captureScreenshot timed out` 3 times on the atlas page (a full-page shot, then 2 viewport shots after the tab lost focus). **The scatter plot was never checked as an image**; the table row count (53 `tr` including the header) and HTTP 200 were checked.
+3. The Monitor tool was called without its schema loaded (`InputValidationError`); I waited with a shell loop instead.
+
+### 11.5 Verification and state
+
+- Commit `40d1d65` "Add ElevenLabs music tracks and a 26-genre atlas", pushed. Pages build `built`. HTTP 200 for `genre-atlas.html`, `music/genres/tracks.json`, `music/genres/disco-1.mp3`, `music/genres/folk-70s-1.mp3`, `husk-visualizer.html`.
+- Local check: the menu lists 5 + 52 + 6 entries.
+- Scripts kept in the repo (they began in the session scratchpad): `tools/gen_music.py`, `tools/gen_genres.py` (skip files that exist), `tools/husk_features.py`, `tools/genre_atlas.py`. Rebuild: `python tools/husk_features.py music/genres/features.json music/genres/*.mp3 && python tools/genre_atlas.py`.
+
+**Not done:** per-genre screenshots or recordings of the picture; a visual check of the scatter plot; a larger sample per genre (the 15% figure has a wide margin with 2 tracks); a check of ElevenLabs credit use.
