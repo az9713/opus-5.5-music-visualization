@@ -375,3 +375,30 @@ Writing the derivations found these facts, each now stated in the page:
 3. The commit metadata held the personal email in every author and committer field, and each commit message ended with a link to the Claude Code session. `git filter-branch` rewrote every commit: author and committer email changed to the GitHub no-reply address, and the session link removed from each message. The rewritten branch was force-pushed.
 
 **Caveat:** as in §10, GitHub can still serve the old commits by their exact IDs until it garbage-collects them. Only GitHub support can force that sooner.
+
+## 14. Colour as a sixth visual dimension
+
+**Briefs (verbatim):** "now does it make sense to add color to the husk as another dimension to visualize music ?" Then: "can the math capture the mapping of brightness to color temperature ? it seems that these are subjective measures". Then: "i want the mapping built. also, choose a default color for the user based on known listening studies and let users override if they so choose. does that make sense ? please make the change and update all the docs espeically the math page. scrub any personal info. commit and push. remember to update the html so the user can try it out from README.md"
+
+**Before.** Colour carried no sound data. `T` chose 1 of 5 fixed tints; the post shader multiplies the image by the tint, and hot cores burn toward white.
+
+**The decision.** Brightness (spectral centroid) drives the tint by default, on one straight line in RGB from ember E = (1, 0.45, 0.15) to ash A = (0.80, 0.90, 1.00). The frame stays one colour, so the style stays "often monochrome". Reasons, by the rubric of §4.3:
+
+1. **Congruence.** Listening studies match brighter and higher sounds to lighter colours (Marks 1974; Ward, Huckstep & Tsakanikos 2006; Spence 2011), and perceived brightness follows the centroid (Grey 1977; Schubert & Wolfe 2006). The evidence is strong for lightness and weak for hue (Hamilton-Fletcher et al. 2017). So lightness changes the most along the ramp; the warm-to-cool hue direction is a design choice.
+2. **Time scale.** The centroid is smoothed with τ = 200 ms, so the colour changes slowly and does not flicker.
+3. **Invariance.** The ramp bounds C₀ = 0.30 and C₁ = 0.85 are fixed for every track. They come from the 57 bundled tracks (lowest 5th percentile 0.316, highest 95th percentile 0.828). On the raw range [0, 1] real music would use only about half of the ramp.
+4. **Override.** `T` steps auto → bone → ember → ash → rust → phosphor → auto. The UI line shows the current mode ("colour: brightness (auto)").
+
+**Kept on purpose.** Brightness still also drives the twist rate and the next form. Taking twist rate away would change the geometry and its proofs; it was not asked for.
+
+**Rejected.** Hue by frequency along the fibre (position already shows frequency); pitch class to hue (no agreed mapping, and the FFT cannot separate semitones below about 200 Hz); a rainbow (not husk). A blackbody (kelvin) curve was considered; a straight RGB line was chosen because its proofs are short and it is exactly invertible. The endpoints are warm and cool but are not calibrated in kelvin.
+
+**Code.** `husk-visualizer.html`: `TINT_E`, `TINT_A`, `C0`, `C1`, `autoTint(c)`; `tint` 0 = auto; data-panel row for brightness now reads "colour ember → ash · twist rate · which shape comes next". 13 lines added, 6 changed.
+
+**Math page.** New §6.1 "Colour: brightness sets the tint": equations (15) pixel mix and (16) ramp; Proposition 9 (luminance strictly increases with brightness: dY/du ≥ 0.164 from the sRGB decoding curve); Proposition 10 (the tint can be read back as C inside [0.30, 0.85]; same 200 ms lag; at most Δu = 0.145 per step); CIELAB numbers (L* 64.6 → 90.0, ΔE = 98.2, about 43 just-noticeable steps); a browser check; the overlap with volume (tint luminance changes by a factor of 2.27); problem K3; notation rows; Theorem 1, Table 3 and §10 item 6 updated. Checks: `checktex` 0 issues, `checklt` 0, `check_links` 0 broken, `check_svg` 0 hard, `check_proofs` 0 unproved, `check_code` 0, `verify_dom` 0 MathJax errors, `check_prose` 0. The 4 unlinked § references and 6 stray `$` in the DOM were already there before this change (same counts on the previous commit).
+
+**Near-miss.** A Python heredoc wrote `\boldsymbol\tau` inside a normal string, so `\b` and `\t` became a backspace and a tab in problem K3. A byte check found it before any test; it was repaired.
+
+**Verification.** Local server, Chrome, a real click on "▶ play demo" with the filter-sweep demo. Every 2 s for 26 s: volume 0.36–0.41 (almost constant), centroid 0.296–0.716, tint from (1.00, 0.45, 0.15) to (0.85, 0.79, 0.79), equal to `autoTint` and to equation (16). Screenshots: `journey/colour-dark.jpg` (C = 0.31, ember) and `journey/colour-bright.jpg` (C = 0.72, pale ash). Pressing `T` 7 times gave bone, ember, ash, rust, phosphor, brightness (auto), bone. Console: only the known `favicon.ico` 404.
+
+**Not done.** The numbers in the earlier tables of §4 were not re-measured; the colour change does not affect them. The open faults of the handoff (trail length depends on the screen rate, and others) are unchanged.

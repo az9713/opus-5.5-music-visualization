@@ -78,7 +78,7 @@ window.MathJax = {
 <li><b>3.</b> <a href="#scalars">The five scalar measures</a></li>
 <li><b>4.</b> <a href="#history">Memory: the spectral history and the fibre ages</a></li>
 <li><b>5.</b> <a href="#geometry">Geometry: from measures to fibre positions</a></li>
-<li><b>6.</b> <a href="#light">Light: brightness, trails, dust and grain</a></li>
+<li><b>6.</b> <a href="#light">Light: brightness, trails, dust, grain and colour</a></li>
 <li><b>7.</b> <a href="#decomp">The decomposition theorem</a></li>
 <li><b>8.</b> <a href="#check">A worked check against measurement</a></li>
 <li><b>9.</b> <a href="#genre">Statistics of the genre atlas</a></li>
@@ -337,7 +337,7 @@ $$\theta(s) = 2\pi s\,(0.5 + 1.3C) + 0.35t + 2.5B + 0.04\,a_j. \tag{12}$$</li>
 $$\mu_j(t) = S\!\big(\operatorname{clip}_{[0,1]}(1.6\,u - 0.6\,h_j)\big), \qquad u = \min\!\big(1, (t - t_0)/3.5\big),$$
 where $h_j$ is a hash of the fibre index. Fibre $j$ starts to move at $u = 0.375\,h_j$ and arrives at $u = (1 + 0.6h_j)/1.6 \le 1$, so every fibre arrives within the 3.5 s and the moves are staggered by up to 1.3 s. The automatic form change fires when $O \gt 0.8$ and $V \gt 0.1$ at least 10 s after the last change, or after 24 s without one. The next form is $B' = \big(B + 1 + \lfloor 3.99\,C\rfloor\big) \bmod 5$: brightness decides how far the sequence jumps.</p>
 
-<h2 id="light">6. Light: brightness, trails, dust and grain</h2>
+<h2 id="light">6. Light: brightness, trails, dust, grain and colour</h2>
 
 <p><b>Projection.</b> After the sway, a point is projected with the camera at distance 2.7: the screen coordinates are $(P_x, P_y)\cdot1.55/(2.7 - P_z)$, with the vertical coordinate scaled by $\min(\text{aspect}, 2)/1.6$ to fill a wide window.</p>
 
@@ -360,12 +360,38 @@ where $L_n$ is the light of the frame's points and $\mathcal{T}$ the small zoom 
 
 <p><b>Grain and tears.</b> Film grain adds a pixel-hash noise of amplitude $0.025 + (0.35 + 0.3\Phi)\,v$: proportional to brightness, so black stays black, and stronger in noisy music. An onset shifts horizontal bands of the image sideways: each of 48 bands is shifted with probability $0.18\,O$ by up to $\pm0.025\,O$ of the width.</p>
 
+<h3 id="colour">6.1 Colour: brightness sets the tint</h3>
+
+<p>The picture has one colour at a time. The post shader multiplies the tone-mapped brightness $v$ by a tint vector $\boldsymbol\tau \in [0,1]^3$ (red, green, blue) and lets the hot cores burn toward white:
+$$\text{pixel} = (1-k)\,\boldsymbol\tau v + k\,(v,v,v), \qquad k = \operatorname{smoothstep}(0.75,\,1.3,\,v). \tag{15}$$
+So the tint carries the most weight where $v \lt 0.75$. At $v = 1$, $k = 0.432$: the pixel is still 57% tint.</p>
+
+<p><b>The default tint is a function of the sound.</b> In the default mode ("brightness (auto)"), brightness $C$ moves the tint along a straight line from a dark, warm ember $\mathbf{E}$ to a pale, cool ash $\mathbf{A}$:
+$$u = \operatorname{clamp}\!\Big(\frac{C - C_0}{C_1 - C_0},\,0,\,1\Big), \qquad \boldsymbol\tau(C) = \mathbf{E} + u\,(\mathbf{A} - \mathbf{E}), \tag{16}$$
+with $\mathbf{E} = (1,\,0.45,\,0.15)$, $\mathbf{A} = (0.80,\,0.90,\,1.00)$, $C_0 = 0.30$ and $C_1 = 0.85$. The two bounds are fixed for every track (rubric test 4, invariance). They come from the 57 bundled tracks: the lowest 5th percentile of $C$ is 0.316 and the highest 95th percentile is 0.828. With the raw range $[0,1]$, real music would use only about half of the ramp. The key <code>T</code> overrides the default: it steps through 5 fixed tints (bone, ember, ash, rust, phosphor) and back to the automatic mode. A fixed tint carries no information about the sound.</p>
+
+<p><b>Why lightness, and why this direction.</b> Two empirical results support the map, and the map itself cannot prove them. (i) Perceived timbral brightness follows the spectral centroid (J. M. Grey, "Multidimensional perceptual scaling of musical timbres", <i>J. Acoust. Soc. Am.</i> 61 (1977) 1270–1277; E. Schubert and J. Wolfe, "Does timbral brightness scale with frequency and spectral centroid?", <i>Acta Acustica united with Acustica</i> 92 (2006) 820–825). (ii) People match higher and brighter sounds to lighter colours (L. E. Marks, "On associations of light and sound: the mediation of brightness, pitch, and loudness", <i>Am. J. Psychol.</i> 87 (1974) 173–188; J. Ward, B. Huckstep and E. Tsakanikos, "Sound-colour synaesthesia", <i>Cortex</i> 42 (2006) 264–280; the Spence (2011) review cited in <a class="secref" href="#limits">§10</a>). The evidence is strong for <i>lightness</i>. It is weaker for hue: how sound affects hue once lightness is held fixed is still an open question (G. Hamilton-Fletcher, C. Witzel, D. Reby and J. Ward, "Sound properties associated with equiluminant colours", <i>Multisensory Research</i> (2017)). So the hue direction (warm for dark sounds, cool for bright sounds) is a design choice. Therefore equation (16) makes lightness change the most along the ramp, and hue changes second.</p>
+
+<div class="prop"><b>Proposition 9 (lightness rises with brightness).</b> Let $Y(u)$ be the relative luminance of $\boldsymbol\tau$ under the sRGB standard, $Y = 0.2126\,g(\tau_R) + 0.7152\,g(\tau_G) + 0.0722\,g(\tau_B)$, where $g$ is the sRGB decoding curve. Then $Y$ is strictly increasing in $u$, and so is the CIELAB lightness $L^* $. Consequently, a brighter sound never gives a darker tint.</div>
+<div class="proof">On $[0.04045, 1]$, $g(x) = \big((x+0.055)/1.055\big)^{2.4}$, so $g'(x) = \frac{2.4}{1.055}\big(\frac{x+0.055}{1.055}\big)^{1.4}$ is positive and increasing. All channel values of $\boldsymbol\tau$ lie in $[0.15, 1]$, inside this interval. By the chain rule,
+$$\frac{dY}{du} = -0.2126\cdot0.20\,g'(\tau_R) + 0.7152\cdot0.45\,g'(\tau_G) + 0.0722\cdot0.85\,g'(\tau_B).$$
+The red term is the only negative one. Because $g'$ is increasing, $g'(\tau_R) \le g'(1) = 2.275$, and $g'(\tau_G) \ge g'(0.45) = 0.811$ because $\tau_G \ge 0.45$. The blue term is positive. So $dY/du \ge 0.7152\cdot0.45\cdot0.811 - 0.2126\cdot0.20\cdot2.275 = 0.261 - 0.097 = 0.164 \gt 0$. $L^*$ is a strictly increasing function of $Y$, so it also increases. Finally, $u$ is non-decreasing in $C$. <span class="qed">∎</span></div>
+
+<p>Numerically, the luminance rises from $Y = 0.336$ at $\mathbf{E}$ to $0.764$ at $\mathbf{A}$, a factor of 2.27, and $L^*$ rises from 64.6 to 90.0. The CIELAB colour difference between the two ends is $\Delta E^*_{ab} = 98.2$. A just-noticeable difference is about $\Delta E^*_{ab} = 2.3$ (M. Mahy, L. Van Eycken and A. Oosterlinck, <i>Color Res. Appl.</i> 19 (1994) 105–121), so the ramp has about 43 distinguishable steps under ideal viewing. Film grain and thin fibres reduce this number on the screen.</p>
+
+<div class="prop"><b>Proposition 10 (the colour can be read back).</b> (a) Inside $C_0 \le C \le C_1$, the tint determines the brightness: $C = C_0 + (C_1 - C_0)\,\dfrac{\tau_B - 0.15}{0.85}$. Outside this range the clamp saturates and the information is lost. (b) The tint follows $C$ with the same 200 ms time constant as $C$ itself, and in one analysis step $u$ changes by at most $0.08/0.55 = 0.145$.</div>
+<div class="proof">(a) The blue channel is $\tau_B = 0.15 + 0.85\,u$, which is strictly increasing in $u$, and $u = (C - C_0)/(C_1 - C_0)$ inside the range. Solve for $C$. (b) Equation (16) applies a fixed map to the smoothed $C$ and adds no smoothing of its own, so it inherits the time constant of $C$ (<a class="secref" href="#smoothing">§2.4</a>). One step changes $C$ by $0.08\,|x - C| \le 0.08$, where $x \in [0,1]$ is the raw centroid. The slope of $u$ in $C$ is at most $1/(C_1 - C_0) = 1/0.55$. <span class="qed">∎</span></div>
+
+<p><b>A check in the browser.</b> The filter-sweep demo changes only brightness. During its 24 s cycle, Chrome measured $V$ between 0.36 and 0.41 while $C$ moved from 0.296 to 0.716. The tint went from $(1.00, 0.45, 0.15)$ at $C = 0.296$ (clamped to $\mathbf{E}$) to $(0.85, 0.79, 0.79)$ at $C = 0.716$. Equation (16) gives $u = 0.756$ and the same tint for $C = 0.716$.</p>
+
+<p><b>Overlap with volume.</b> Volume already sets the overall brightness (equation (13)). A tint with higher luminance also brightens the image, by up to the factor 2.27. So a bright-timbre passage looks somewhat lighter than a dark-timbre passage at the same volume. This overlap is intended, because lightness is the part of the colour that the listening studies support. A reader can separate the two measures by the hue: volume changes the brightness, and through the white cores of equation (15) the saturation, but never the hue.</p>
+
 <h2 id="decomp">7. The decomposition theorem</h2>
 
 <p>The sections above give every map in the pipeline. Collecting their inputs answers the question of <a class="secref" href="#origin">§0</a>.</p>
 
 <div class="thm"><b>Theorem 1 (what the picture is a function of).</b> There is a fixed function $\Psi$, the same for every audio input, such that the picture at screen frame $n$ and time $t$ is
-$$\mathcal{I}_n = \Psi\Big(\underbrace{\mathbf{F}_{m-41},\dots,\mathbf{F}_{m}}_{\text{audio, last }0.68\text{ s}},\;\; \underbrace{G_{n-1}}_{\text{trail memory}},\;\; \underbrace{t,\; t_0,\; A,\; B}_{\text{clock and form state}},\;\; \underbrace{\text{aspect},\; \text{tint}}_{\text{viewer settings}}\Big),$$
+$$\mathcal{I}_n = \Psi\Big(\underbrace{\mathbf{F}_{m-41},\dots,\mathbf{F}_{m}}_{\text{audio, last }0.68\text{ s}},\;\; \underbrace{G_{n-1}}_{\text{trail memory}},\;\; \underbrace{t,\; t_0,\; A,\; B}_{\text{clock and form state}},\;\; \underbrace{\text{aspect},\; \text{tint mode}}_{\text{viewer settings}}\Big),$$
 where $m$ is the latest analysis step. The function $\Psi$ contains no random numbers, and the feature states $\mathbf{F}$ are computed from the audio alone.</div>
 <div class="proof">Go through the stages of Fig. 1. <i>Analysis:</i> equations (2)–(9) and the silence gate use only the audio frame and the previous feature state, with constants fixed in the code; there is no per-track parameter. <i>Memory:</i> the history holds $\boldsymbol\beta$ for the last 64 steps, and Definition 4 reads ages 0 to 41. <i>Geometry:</i> equations (10)–(12), Table 2 and the morph use $\boldsymbol\beta$ through $\sigma$, the scalars $V, B, C, O, \Phi$ of the current step, the fixed hash $h$, the clock $t$, and the form state $(A, B, t_0)$. <i>Light:</i> equations (13)–(14), the tone map, dust, grain and tears use the geometry, $\Phi$, $O$, $t$, the hash, and $G_{n-1}$. The only random generator in the page (<code>Math.random</code>) fills the noise buffer of the synthesized demos, which makes sound, not picture. The hash $h$ is a fixed formula, not a random draw. <span class="qed">∎</span></div>
 
@@ -373,7 +399,7 @@ where $m$ is the latest analysis step. The function $\Psi$ contains no random nu
 
 <table>
 <tr><th>Driven by the sound</th><th>Driven by the clock $t$ only</th><th>Fixed by the hash (same on every run)</th></tr>
-<tr><td>height and width along the fibre (spectrum, volume); twist rate (brightness) and twist angle (bass); dust amount and throw, grain strength, turbulence (noisiness); trail cut, tears, dust burst (onset); which form comes next (brightness, onset)</td><td>drift of the base curve; twist phase $0.35t$; sway $\pm0.35$ rad; zoom and drift of trails; grain pattern; flicker; dust specks; the 24 s form timer</td><td>fibre lanes, ages and lead fibres; point positions along fibres; which points are dust candidates; dust directions</td></tr>
+<tr><td>height and width along the fibre (spectrum, volume); twist rate and, in the default mode, tint (brightness); twist angle (bass); dust amount and throw, grain strength, turbulence (noisiness); trail cut, tears, dust burst (onset); which form comes next (brightness, onset)</td><td>drift of the base curve; twist phase $0.35t$; sway $\pm0.35$ rad; zoom and drift of trails; grain pattern; flicker; dust specks; the 24 s form timer</td><td>fibre lanes, ages and lead fibres; point positions along fibres; which points are dust candidates; dust directions</td></tr>
 </table>
 <p class="small">Table 3. The inputs of Theorem 1, sorted. The middle column moves even in silence; it is atmosphere, not data.</p>
 
@@ -419,7 +445,7 @@ where $m$ is the latest analysis step. The function $\Psi$ contains no random nu
 <li><b>No loudness model.</b> RMS weights all frequencies equally, but the ear is much less sensitive below 100 Hz. A bass-heavy track reads louder than it sounds. A weighting filter (as in the LUFS standard) would correct this.</li>
 <li><b>Coarse low end.</b> The 32 bass bands share 11 FFT bins (<a class="secref" href="#bands">§2.2</a>).</li>
 <li><b>Mono.</b> The analyser sums the channels, so stereo width is invisible.</li>
-<li><b>Two mappings are design choices.</b> Bass to twist angle and brightness to twist rate are not established audio-visual correspondences. Pitch to position and loudness to size and brightness are among the most consistently reported ones (C. Spence, "Crossmodal correspondences: A tutorial review", <i>Attention, Perception, &amp; Psychophysics</i> 73 (2011) 971–995).</li>
+<li><b>Three mappings are design choices.</b> Bass to twist angle, brightness to twist rate, and the hue direction of the tint (warm to cool) are not established audio-visual correspondences. Brightness to the lightness of the tint is supported by listening studies (<a class="secref" href="#colour">§6.1</a>). Pitch to position and loudness to size and brightness are among the most consistently reported ones (C. Spence, "Crossmodal correspondences: A tutorial review", <i>Attention, Perception, &amp; Psychophysics</i> 73 (2011) 971–995).</li>
 <li><b>One measurement is not explained.</b> In an early browser test, an 80 Hz test tone read brightness about 0.33, against 0.156 from Proposition 4 and 0.157 from the port. The cause was not established; candidates are the analyser's noise floor in the browser and the test file's encoding.</li>
 </ol>
 
@@ -442,6 +468,9 @@ where $m$ is the latest analysis step. The function $\Psi$ contains no random nu
 <details class="sol"><summary>Solution</summary><div>$b(200) = 128\ln(6.67)/6.279 = 38.7$ and $b(3000) = 128\ln(100)/6.279 = 93.9$, so $s$ runs from 0.30 to 0.73: the middle 43% of the fibre.</div></details></div>
 <div class="prob"><b>K2 — Trails at 120 Hz.</b> On a 120 Hz screen, what decay per frame would give the same trail half-life as $d = 0.8$ at 60 Hz? <span class="small"><em>Probes: Proposition 8, <a class="secref" href="#limits">§10</a> item 1.</em></span>
 <details class="sol"><summary>Solution</summary><div>The half-life must stay 52 ms, that is 6.2 frames at 120 Hz. So $d^{6.2} = 0.5$ and $d = 0.5^{1/6.2} = 0.894$, which is $\sqrt{0.8} = 0.894$: in general, $d' = d^{60/f_\text{screen}}$.</div></details></div>
+
+<div class="prob"><b>K3 — The colour of a median genre track.</b> The median brightness of the 52 genre tracks is $C = 0.68$. Compute the tint of equation (16) and say whether it is nearer the ember end or the ash end. <span class="small"><em>Probes: equation (16), Proposition 9.</em></span>
+<details class="sol"><summary>Solution</summary><div>$u = (0.68 - 0.30)/0.55 = 0.691$. Then $\boldsymbol\tau = (1 - 0.20\cdot0.691,\; 0.45 + 0.45\cdot0.691,\; 0.15 + 0.85\cdot0.691) = (0.862, 0.761, 0.737)$, a pale warm grey with $L^* = 80.4$. It is nearer the ash end: $u \gt 0.5$, and by Proposition 9 its lightness lies between the 64.6 of the ember end and the 90.0 of the ash end.</div></details></div>
 
 <p>The band map and the five measures in a compact form, as the port implements them (one frame, without the smoothing):</p>
 <div class="codewrap"><button class="copybtn" type="button" onclick="copyCode(this)" aria-label="Copy code to clipboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy</span></button><pre><code>import numpy as np
@@ -484,6 +513,8 @@ print(measures(0.5*np.sin(2*np.pi*440*t)))</code></pre></div>
 <tr><td>$w$, $\theta$, $\psi$</td><td>ribbon half-width, twist angle, sway angle</td><td>eqs. (11), (12); $|\psi| \le 0.35$</td></tr>
 <tr><td>$G_n$, $d$</td><td>accumulated image, trail decay per frame</td><td>$d = 0.8 - 0.1\,O$</td></tr>
 <tr><td>$h$</td><td>fixed hash function</td><td>$[0,1)$</td></tr>
+<tr><td>$\boldsymbol\tau$, $u$</td><td>tint (red, green, blue), position on the colour ramp, eq. (16)</td><td>$[0,1]^3$; $[0,1]$</td></tr>
+<tr><td>$\mathbf{E}$, $\mathbf{A}$, $C_0$, $C_1$</td><td>ember and ash ends of the ramp, brightness bounds</td><td>$(1,0.45,0.15)$, $(0.8,0.9,1)$; 0.30, 0.85</td></tr>
 </table>
 
 <p class="small">Sources: the code of <code>husk-visualizer.html</code> (functions <code>analyse()</code> and <code>frame()</code>, shaders <code>VS_PTS</code>, <code>FS_FADE</code>, <code>FS_POST</code>); the W3C Web Audio API specification of <code>AnalyserNode</code> (Blackman window, smoothing over time, conversion to dB). Figures: <code>tools/husk_math_figs.py</code>. Measurements: <code>tools/husk_features.py</code>, <code>music/features.json</code>, <code>music/genres/features.json</code>.</p>

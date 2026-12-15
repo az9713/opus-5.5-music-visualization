@@ -35,7 +35,7 @@
   <div class="row"><select id="demoSel"></select><button id="demo">▶ play demo</button><label class="btn">open audio<input id="file" type="file" accept="audio/*,video/*" hidden></label><button id="mic">mic</button><button id="rec">● rec</button></div>
   <div class="row"><button id="play">pause</button><input id="seek" type="range" min="0" max="1" step="any" value="0" disabled><span id="time">–</span>
     vol <input id="vol" type="range" min="0" max="1.5" step="0.01" value="1"><button id="mute">mute</button></div>
-  <div id="hint">drop a file anywhere · space pause · M mute · R record · N next shape · 1-5 pick shape · A auto-morph · T tint · D data panel · F fullscreen · H hide<br>shape: <span id="shape">ribbon (auto)</span> · <span id="now">no input</span></div>
+  <div id="hint">drop a file anywhere · space pause · M mute · R record · N next shape · 1-5 pick shape · A auto-morph · T colour · D data panel · F fullscreen · H hide<br>shape: <span id="shape">ribbon (auto)</span> · colour: <span id="tintName">brightness (auto)</span> · <span id="now">no input</span></div>
   <div id="watch"></div>
 </div>
 <div id="meters"><b>what the picture is listening to</b>
@@ -138,7 +138,7 @@ precision highp float; in vec2 uv; uniform sampler2D uPrev; uniform float uDecay
 void main(){ vec2 q=(uv-.5)*.996+.5 + vec2(-.0004, .0006) + .0006*vec2(sin(uv.y*9.+uTime), cos(uv.x*7.-uTime));
   o = texture(uPrev, q) * uDecay; }`;
 
-// Post: tone map, bloom-lite, grain, dust specks, flicker, vignette, mono tint
+// Post: tone map, bloom-lite, grain, dust specks, flicker, vignette, mono tint (one colour per frame)
 const FS_POST = `#version 300 es
 precision highp float; in vec2 uv; uniform sampler2D uImg; uniform vec2 uRes; uniform float uTime, uFlat, uOnset, uRms; uniform vec3 uTint; out vec4 o;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
@@ -213,7 +213,7 @@ addEventListener('resize', resize); resize();
 // The picture and the recording read the bus BEFORE the volume knob, so volume changes what you hear, not what you see.
 let ac, an, fd, td, micStream, elSrc, demo, bus, master, recDest;
 const $ = id => document.getElementById(id);
-const aud = $('aud'), now = $('now'), shapeEl = $('shape');
+const aud = $('aud'), now = $('now'), shapeEl = $('shape'), tintEl = $('tintName');
 const bands = new Float32Array(NB), prevB = new Float32Array(NB), row = new Uint8Array(NB);
 const F = {rms:0, bass:0, cent:.4, flat:0, onset:0, flux:0};
 function ensureAC(){
@@ -354,7 +354,7 @@ $('demo').onclick = () => {
 const METERS = [
   ['rms',   'volume (RMS)',                 'fibre width · brightness'],
   ['bass',  'bass 30–150 Hz',               'twist angle'],
-  ['cent',  'brightness (spectral centroid)', 'twist rate · which shape comes next'],
+  ['cent',  'brightness (spectral centroid)', 'colour ember → ash · twist rate · which shape comes next'],
   ['flat',  'noisiness (spectral flatness)', 'dust · grain · turbulence'],
   ['onset', 'onset (spectral flux jump)',   'cut trails · tears · dust burst · may change shape'],
 ];
@@ -398,6 +398,13 @@ function analyse(){
 
 // ---------- render loop ----------
 const TINTS = [[.93,.9,.84], [1,.58,.24], [.72,.8,.84], [.9,.32,.2], [.62,.96,.6]];   // bone, ember, ash, rust, phosphor
+const TINT_NAMES = ['brightness (auto)', 'bone', 'ember', 'ash', 'rust', 'phosphor'];
+// Default colour = a function of the sound: brightness (spectral centroid) moves the tint along a straight line
+// from a dark warm ember E to a pale cool ash A. Listening studies find that brighter, higher sounds are matched
+// to lighter colours (Marks 1974; Ward et al. 2006; Spence 2011), so lightness rises with the centroid.
+// C0, C1 = the centroid range of the 57 bundled tracks (5th pct min 0.316, 95th pct max 0.828), fixed for every track.
+const TINT_E = [1, .45, .15], TINT_A = [.8, .9, 1], C0 = .30, C1 = .85;
+function autoTint(c){ const u = Math.min(1, Math.max(0, (c - C0)/(C1 - C0))); return TINT_E.map((e, i) => e + u*(TINT_A[i] - e)); }
 const FORMS = ['ribbon', 'vortex', 'bloom', 'galaxy', 'knot'];
 let formA = 0, formB = 0, morph = 1, morphT0 = 0, autoForm = true;
 // next form: the timbre picks how far to jump, so bright music and dark music walk different paths
@@ -446,7 +453,7 @@ function frame(){
   gl.bindTexture(gl.TEXTURE_2D, dst.t); gl.uniform1i(q.uImg, 0);
   gl.uniform2f(q.uRes, W, H); gl.uniform1f(q.uTime, time);
   gl.uniform1f(q.uFlat, F.flat); gl.uniform1f(q.uOnset, F.onset); gl.uniform1f(q.uRms, F.rms);
-  gl.uniform3fv(q.uTint, TINTS[tint]);
+  gl.uniform3fv(q.uTint, tint ? TINTS[tint-1] : autoTint(F.cent));   // tint 0 = auto (default); T overrides
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   drawMeters();
 }
@@ -462,7 +469,7 @@ addEventListener('keydown', e => {
   if (k === 'm') toggleMute();
   if (k === 'r') toggleRec();
   if (k === 'd') $('meters').classList.toggle('hide');
-  if (k === 't') tint = (tint + 1) % TINTS.length;
+  if (k === 't') { tint = (tint + 1) % (TINTS.length + 1); tintEl.textContent = TINT_NAMES[tint]; }
   const tnow = (performance.now() - t0)/1000;
   if (k === 'n') setForm(null, tnow);
   if (k >= '1' && k <= '5' && +k - 1 !== formB) setForm(+k - 1, tnow);
