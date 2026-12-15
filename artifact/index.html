@@ -278,7 +278,7 @@ $('play').onclick = togglePause;
 // The watch notes quote a 2 s RMS / spectral-centroid profile of each file (measured offline, 2026-12-15).
 const TRACKS = [
   { name: 'Grieg — In the Hall of the Mountain King (2:34)', url: 'music/grieg-mountain-king.mp3', watch: 'VOLUME + BRIGHTNESS: low pizzicato cellos and bassoons at about −39 dB RMS climb to the full orchestra at about −15 dB, and the spectral centroid rises from about 450 Hz to about 2,400 Hz. The bundle widens and brightens, and the colour moves from ember toward ash.' },
-  { name: 'Offenbach — Can-Can (1:47)', url: 'music/offenbach-can-can.mp3', watch: 'ONSETS + VOLUME: 16 s of quiet string tremolo, then the full-orchestra galop. Each strong beat cuts the trails, tears the picture and may change the shape.' },
+  { name: 'Offenbach — Can-Can (1:46)', url: 'music/offenbach-can-can.mp3', watch: 'ONSETS + VOLUME: 16 s of quiet string tremolo, then the full-orchestra galop. Each strong beat cuts the trails, tears the picture and may change the shape.' },
   { name: 'Chopin — Nocturne Op. 9 No. 2 (1:55)', url: 'music/chopin-nocturne-op9-no2.mp3', watch: 'FREQUENCY: one singing piano melody over soft left-hand chords. Each note lifts the fibres at its own pitch position (left = low); little noise, so the threads stay smooth.' },
   { name: 'Bach — Italian Concerto, Presto (1:44)', url: 'music/bach-italian-concerto-presto.mp3', watch: 'ONSETS: a fast run of separate piano notes. The onset meter fires many times a second, so the trails stay short and the picture keeps tearing in small steps.' },
   { name: 'Mendelssohn — Hebrides Overture, opening (2:00)', url: 'music/mendelssohn-hebrides.mp3', watch: 'VOLUME swells: quiet waves of low strings, with loud swells at about 0:16, 0:36, 0:48, 1:36 and 1:46. Fibre width and brightness rise and fall with each wave.' },
@@ -292,12 +292,15 @@ $('demo').onclick = () => {
 };
 // right-hand card: "make it yours" (open at load on wide screens) or the data panel; one at a time
 const IDEAS = [
-  'Add a spiral galaxy shape',
+  'Add a slow camera fly-around',
   'Give it an aurora colour theme',
 ];
 $('ideas').innerHTML = IDEAS.map((t, i) => `<button class="idea" data-i="${i}">${t}</button>`).join('');
 $('ideas').onclick = e => { const b = e.target.closest('.idea'); if (!b) return;
-  navigator.clipboard.writeText(IDEAS[b.dataset.i]).then(() => { b.classList.add('ok'); b.textContent = 'copied ✓'; setTimeout(() => { b.classList.remove('ok'); b.textContent = IDEAS[b.dataset.i]; }, 1800); }, () => {}); };
+  const t = IDEAS[b.dataset.i], say = m => { b.classList.add('ok'); b.textContent = m; setTimeout(() => { b.classList.remove('ok'); b.textContent = t; }, 2500); };
+  // the artifact frame can refuse the async clipboard: fall back to execCommand, else tell the reader to type it
+  navigator.clipboard.writeText(t).catch(() => { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select();
+    const ok = document.execCommand('copy'); a.remove(); if (!ok) throw 0; }).then(() => say('copied ✓ paste it in Chat'), () => say('type it in Chat: ' + t)); };
 function showRight(id){ for (const x of ['cta', 'meters']) $(x).classList.toggle('hide', x !== id || !$(x).classList.contains('hide')); }
 $('ctaBtn').onclick = () => showRight('cta'); $('ctaX').onclick = () => $('cta').classList.add('hide'); $('dataBtn').onclick = () => showRight('meters');
 if (innerWidth < 900) $('cta').classList.add('hide');

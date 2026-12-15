@@ -47,7 +47,7 @@ The visualizer is one HTML file with no libraries (WebGL2 + Web Audio). It runs 
   | Track | Length | Recording licence |
   |---|---|---|
   | [Grieg, *In the Hall of the Mountain King*](https://commons.wikimedia.org/wiki/File:Grieg_-_Peer_Gynt_Suite_No._1,_Op._46_-_IV._In_the_Hall_of_the_Mountain_King_(Musopen_Symphony).flac), Musopen Symphony | 2:34 | PD-author (Musopen) |
-  | [Offenbach, Can-Can](https://commons.wikimedia.org/wiki/File:Offenbach_-_Orpheus_in_the_Underworld_-_Overture,_Can_Can_section.ogg), Musopen | 1:47 | Public-domain dedication |
+  | [Offenbach, Can-Can](https://commons.wikimedia.org/wiki/File:Offenbach_-_Orpheus_in_the_Underworld_-_Overture,_Can_Can_section.ogg), Musopen | 1:46 | Public-domain dedication |
   | [Chopin, Nocturne Op. 9 No. 2](https://commons.wikimedia.org/wiki/File:Chopin_Nocturne_No._2_in_E_Flat_Major,_Op._9.ogg), Peter Johnston | 1:55 (excerpt) | CC0 |
   | [Bach, Italian Concerto, Presto](https://commons.wikimedia.org/wiki/File:J._S._Bach_-_Italian_Concerto,_BWV._971_-_3._Presto.ogg), Radek Materka | 1:44 (excerpt) | CC0 |
   | [Mendelssohn, *Hebrides Overture*](https://commons.wikimedia.org/wiki/File:Mendelssohn_-_Hebrides_Overture,_Op._26_(Musopen_Symphony).flac), Musopen Symphony | 2:00 (opening) | PD-author (Musopen) |
